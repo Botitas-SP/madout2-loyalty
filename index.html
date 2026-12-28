@@ -719,6 +719,31 @@ input[type="file"] { padding: 11px 14px; font-size: 15px; }
   bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   z-index: 61;
 }
+
+/* --- roles, referencias y orden de publicaciones --- */
+.bottom-nav button { min-width: 0; }
+.bottom-nav button span { white-space: nowrap; }
+.bottom-nav.has-referrals { gap: 4px; padding: 7px 6px; }
+.bottom-nav.has-referrals button { padding: 8px 1px; font-size: 18px; }
+.bottom-nav.has-referrals button span { font-size: 11px; }
+.role-controls {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px; align-items: end; margin-top: 4px;
+}
+.role-controls label { margin: 0; }
+.role-controls select { width: 100%; }
+.role-controls button { margin: 0; white-space: nowrap; }
+.role-controls .hint { grid-column: 1 / -1; margin: 0; }
+.referral-usd-notice { text-align: left; }
+.referral-program-card { text-align: left; }
+.referral-program-modal {
+  max-height: calc(100dvh - 32px); overflow-y: auto; text-align: left;
+}
+.offer-actions button:disabled { opacity: .45; }
+@media (max-width: 430px) {
+  .role-controls { grid-template-columns: 1fr; }
+  .role-controls button { width: 100%; }
+}
 </style>
   </head>
   <body>
@@ -753,6 +778,7 @@ input[type="file"] { padding: 11px 14px; font-size: 15px; }
   adminBonuses = null,
   adminBonusesFor = null,
   adminBonusesError = "",
+  referralProgramOpen = !1,
   cleanupAttempted = !1,
   Et,
   R = !1,
@@ -882,9 +908,9 @@ var I18N = {
   writeReferrerId: ["Escribe el ID de jugador del referenciador.", "Enter the referrer's player ID.", "Escreva o ID de jogador do indicador.", "Введите ID игрока партнёра."],
   writeReferrerEmail: ["Escribe un correo válido para el referenciador.", "Enter a valid email for the referrer.", "Escreva um e-mail válido para o indicador.", "Введите действительную почту партнёра."],
   passwordMin: ["La contraseña debe tener al menos 6 caracteres.", "The password must be at least 6 characters.", "A senha deve ter pelo menos 6 caracteres.", "Пароль должен содержать не менее 6 символов."],
-  idAlreadyRegisteredMark: ["Ese ID de jugador ya está registrado. Si ya tiene cuenta, márcalo con el botón «Hacer referenciador» en la lista.", "That player ID is already registered. If they already have an account, mark them with the “Make referrer” button in the list.", "Esse ID de jogador já está registrado. Se ele já tem conta, marque com o botão «Tornar indicador» na lista.", "Этот ID игрока уже зарегистрирован. Если аккаунт уже есть, отметьте его кнопкой «Сделать партнёром» в списке."],
+  idAlreadyRegisteredMark: ["Ese ID de jugador ya está registrado. Si ya tiene cuenta, cámbiale el rol a Referenciador con el selector de rol en la lista.", "That player ID is already registered. If they already have an account, change their role to Referrer with the role selector in the list.", "Esse ID de jogador já está registrado. Se ele já tem conta, altere a função dele para Indicador com o seletor de função na lista.", "Этот ID игрока уже зарегистрирован. Если аккаунт уже есть, смените его роль на «Партнёр» с помощью выбора роли в списке."],
   emailAlreadyOther: ["Ese correo ya está registrado con otra cuenta.", "That email is already registered to another account.", "Esse e-mail já está registrado em outra conta.", "Эта почта уже зарегистрирована на другой аккаунт."],
-  accountCreatedProfilePending: ["✅ Cuenta de {name} creada. Su perfil todavía no aparece (puede faltar confirmar su correo); cuando aparezca en la lista, márcalo con «Hacer referenciador» para generar su código.", "✅ Account for {name} created. Their profile does not appear yet (they may need to confirm their email); when it appears in the list, mark them with “Make referrer” to generate their code.", "✅ Conta de {name} criada. O perfil ainda não aparece (pode faltar confirmar o e-mail); quando aparecer na lista, marque com «Tornar indicador» para gerar o código.", "✅ Аккаунт {name} создан. Профиль пока не появился (возможно, нужно подтвердить почту); когда он появится в списке, отметьте его кнопкой «Сделать партнёром», чтобы создать код."],
+  accountCreatedProfilePending: ["✅ Cuenta de {name} creada. Su perfil todavía no aparece (puede faltar confirmar su correo); cuando aparezca en la lista, cámbiale el rol a Referenciador con el selector de rol para generar su código.", "✅ Account for {name} created. Their profile does not appear yet (they may need to confirm their email); when it appears in the list, change their role to Referrer with the role selector to generate their code.", "✅ Conta de {name} criada. O perfil ainda não aparece (pode faltar confirmar o e-mail); quando aparecer na lista, altere a função dele para Indicador com o seletor de função para gerar o código.", "✅ Аккаунт {name} создан. Профиль пока не появился (возможно, нужно подтвердить почту); когда он появится в списке, смените его роль на «Партнёр» с помощью выбора роли, чтобы создать код."],
   referrerCreated: ["🤝 Referenciador creado: {name} (ID {id}). Su código de referencia es {code}. Pásale su correo o ID, su contraseña y su código.", "🤝 Referrer created: {name} (ID {id}). Their referral code is {code}. Pass them their email or ID, password, and code.", "🤝 Indicador criado: {name} (ID {id}). O código de indicação dele é {code}. Passe o e-mail ou ID, a senha e o código.", "🤝 Партнёр создан: {name} (ID {id}). Его реферальный код: {code}. Передайте ему почту или ID, пароль и код."],
   accountCreatedCodeFailed: ["✅ Cuenta de {name} creada, pero no se pudo generar su código: {error}", "✅ Account for {name} created, but their code could not be generated: {error}", "✅ Conta de {name} criada, mas o código não pôde ser gerado: {error}", "✅ Аккаунт {name} создан, но код создать не удалось: {error}"],
   loadingBonuses: ["Cargando bonos…", "Loading bonuses…", "Carregando bônus…", "Загрузка бонусов…"],
@@ -1159,6 +1185,49 @@ var I18N = {
   adjustFailed: ["No se pudo aplicar el ajuste.", "The adjustment could not be applied.", "Não foi possível aplicar o ajuste.", "Не удалось применить корректировку."],
   uploadFileError: ["Error {status} al subir el archivo", "Error {status} uploading the file", "Erro {status} ao enviar o arquivo", "Ошибка {status} при загрузке файла"],
   examplePrefix: ["Ej.", "E.g.", "Ex.", "Напр."],
+  referralUsdNotice: ["💵 Comparte la página junto con tu código de referencia a gente a la que solamente el juego le venda en USD (dólares), como Estados Unidos, Colombia, El Salvador, Paraguay, etc.", "💵 Share the page together with your referral code with people to whom the game only sells in USD (dollars), such as the United States, Colombia, El Salvador, Paraguay, etc.", "💵 Compartilhe a página junto com seu código de indicação para pessoas para quem o jogo só vende em USD (dólares), como Estados Unidos, Colômbia, El Salvador, Paraguai, etc.", "💵 Делитесь страницей вместе со своим реферальным кодом с людьми, которым игра продаёт только в USD (долларах), например из США, Колумбии, Сальвадора, Парагвая и т. д."],
+  referralsTitle: ["🤝 Referencias", "🤝 Referrals", "🤝 Indicações", "🤝 Рефералы"],
+  programTitle: ["🤝 Programa de referenciadores", "🤝 Referrer program", "🤝 Programa de indicadores", "🤝 Партнёрская программа"],
+  programInvite: ["¿Quieres ganar puntos invitando gente? Forma parte del programa de referenciadores y gana <strong>2 puntos (2 USD)</strong> por cada compra de tus referidos.", "Want to earn points by inviting people? Join the referrer program and earn <strong>2 points (2 USD)</strong> for every purchase your referrals make.", "Quer ganhar pontos convidando pessoas? Faça parte do programa de indicadores e ganhe <strong>2 pontos (2 USD)</strong> por cada compra dos seus indicados.", "Хотите получать баллы, приглашая людей? Участвуйте в партнёрской программе и получайте <strong>2 балла (2 USD)</strong> за каждую покупку ваших рефералов."],
+  moreInfo: ["Más información", "More information", "Mais informações", "Подробнее"],
+  programModalTitle: ["🤝 Programa de referenciadores", "🤝 Referrer program", "🤝 Programa de indicadores", "🤝 Партнёрская программа"],
+  programWhat: ["Un <strong>referenciador</strong> es un jugador que invita a otras personas a comprar aquí. Cuando tus referidos compran, tú ganas puntos automáticamente.", "A <strong>referrer</strong> is a player who invites other people to shop here. When your referrals buy, you earn points automatically.", "Um <strong>indicador</strong> é um jogador que convida outras pessoas a comprar aqui. Quando seus indicados compram, você ganha pontos automaticamente.", "<strong>Партнёр</strong> — это игрок, который приглашает других покупать здесь. Когда ваши рефералы совершают покупки, вы автоматически получаете баллы."],
+  programCode: ["Al formar parte del programa se te generará un <strong>código de referencia al azar de 4 números</strong>, único para ti.", "When you join the program, a <strong>random 4-digit referral code</strong> will be generated just for you.", "Ao fazer parte do programa, será gerado um <strong>código de indicação aleatório de 4 números</strong>, único para você.", "При вступлении в программу для вас будет создан <strong>случайный 4-значный реферальный код</strong>, уникальный только для вас."],
+  programShareNew: ["Comparte la página junto con tu código a personas que <strong>aún no estén registradas</strong> en la página.", "Share the page together with your code with people who are <strong>not registered yet</strong> on the page.", "Compartilhe a página junto com seu código para pessoas que <strong>ainda não estejam cadastradas</strong> na página.", "Делитесь страницей вместе со своим кодом с людьми, которые <strong>ещё не зарегистрированы</strong> на странице."],
+  programCodeCorrect: ["⚠️ Es muy importante que la persona referida ponga <strong>bien tu número/código de referencia</strong> al registrarse: solo así queda ligada a ti y se generan tus beneficios.", "⚠️ It is very important that the referred person enters <strong>your referral number/code correctly</strong> when signing up: that is the only way they are linked to you and your benefits are generated.", "⚠️ É muito importante que a pessoa indicada coloque <strong>corretamente o seu número/código de indicação</strong> ao se cadastrar: só assim ela fica vinculada a você e seus benefícios são gerados.", "⚠️ Очень важно, чтобы приглашённый человек <strong>правильно указал ваш реферальный номер/код</strong> при регистрации: только так он будет привязан к вам и ваши бонусы будут начисляться."],
+  programBenefit: ["Por <strong>cada compra</strong> que haga tu referido o tus referidos, ganas <strong>2 puntos</strong>.", "For <strong>every purchase</strong> made by your referral or referrals, you earn <strong>2 points</strong>.", "Por <strong>cada compra</strong> que seu indicado ou seus indicados fizerem, você ganha <strong>2 pontos</strong>.", "За <strong>каждую покупку</strong> вашего реферала или рефералов вы получаете <strong>2 балла</strong>."],
+  programAuto: ["Esos puntos aparecerán <strong>automáticamente en tu saldo de puntos</strong> cuando la persona referida haya hecho la compra y la haya pagado. Cada punto es equivalente a <strong>1 USD</strong>.", "Those points will appear <strong>automatically in your points balance</strong> once the referred person has made and paid for the purchase. Each point is worth <strong>1 USD</strong>.", "Esses pontos aparecerão <strong>automaticamente no seu saldo de pontos</strong> quando a pessoa indicada tiver feito e pago a compra. Cada ponto equivale a <strong>1 USD</strong>.", "Эти баллы появятся <strong>автоматически на вашем балансе</strong>, когда приглашённый человек совершит и оплатит покупку. Каждый балл равен <strong>1 USD</strong>."],
+  joinProgram: ["Formar parte del programa", "Join the program", "Fazer parte do programa", "Стать участником программы"],
+  joinProgramSuccess: ["🤝 ¡Ya formas parte del programa! Tu código de referencia es {code}. Compártelo desde tu pestaña de Referencias.", "🤝 You're now part of the program! Your referral code is {code}. Share it from your Referrals tab.", "🤝 Você já faz parte do programa! Seu código de indicação é {code}. Compartilhe na sua aba de Indicações.", "🤝 Вы теперь участник программы! Ваш реферальный код: {code}. Делитесь им во вкладке «Рефералы»."],
+  joinProgramFailed: ["No se pudo activar tu perfil de referenciador. Inténtalo otra vez.", "Your referrer profile could not be activated. Please try again.", "Não foi possível ativar seu perfil de indicador. Tente novamente.", "Не удалось активировать ваш партнёрский профиль. Попробуйте ещё раз."],
+  adminCannotJoinProgram: ["Un administrador no puede formar parte del programa de referenciadores.", "An administrator cannot join the referrer program.", "Um administrador não pode fazer parte do programa de indicadores.", "Администратор не может участвовать в партнёрской программе."],
+  playerBadge: ["JUGADOR", "PLAYER", "JOGADOR", "ИГРОК"],
+  adminBadge: ["ADMINISTRADOR", "ADMINISTRATOR", "ADMINISTRADOR", "АДМИНИСТРАТОР"],
+  changeRole: ["Cambiar rol", "Change role", "Alterar função", "Сменить роль"],
+  applyRole: ["Aplicar rol", "Apply role", "Aplicar função", "Применить роль"],
+  confirmRoleChange: ["¿Cambiar el rol de {name} a {role}?\n\nSu app se ajustará a su nuevo rol y le llegará una notificación.", "Change {name}'s role to {role}?\n\nTheir app will adjust to their new role and they will receive a notification.", "Alterar a função de {name} para {role}?\n\nO app dele se ajustará à nova função e ele receberá uma notificação.", "Сменить роль пользователя {name} на «{role}»?\n\nПриложение подстроится под новую роль, и он получит уведомление."],
+  roleChangedToast: ["✅ {name} ahora es {role}. Ya se le avisó en su campana 🔔.", "✅ {name} is now {role}. They were notified in their bell 🔔.", "✅ {name} agora é {role}. Ele já foi avisado no sino 🔔.", "✅ Теперь {name} — {role}. Уведомление уже отправлено 🔔."],
+  roleUnchangedToast: ["{name} ya tenía el rol de {role}; no se cambió nada.", "{name} already had the {role} role; nothing changed.", "{name} já tinha a função de {role}; nada mudou.", "У пользователя {name} уже была роль «{role}»; ничего не изменилось."],
+  cannotChangeOwnRole: ["No puedes cambiar tu propio rol, para que no te quedes fuera del panel.", "You cannot change your own role, so you don't lock yourself out of the panel.", "Você não pode alterar sua própria função, para não ficar fora do painel.", "Нельзя сменить собственную роль, чтобы не потерять доступ к панели."],
+  roleChangeFailed: ["No se pudo cambiar el rol.", "The role could not be changed.", "Não foi possível alterar a função.", "Не удалось сменить роль."],
+  invalidRole: ["Ese rol no es válido.", "That role is not valid.", "Essa função não é válida.", "Эта роль недействительна."],
+  profileNotFound: ["Ese usuario ya no existe.", "That user no longer exists.", "Esse usuário não existe mais.", "Этого пользователя больше нет."],
+  moveOfferUp: ["⬆️ Subir", "⬆️ Move up", "⬆️ Subir", "⬆️ Выше"],
+  moveOfferDown: ["⬇️ Bajar", "⬇️ Move down", "⬇️ Descer", "⬇️ Ниже"],
+  offerMoved: ["✅ Publicación movida. Así la verán todos.", "✅ Post moved. Everyone will see it in this order.", "✅ Publicação movida. Todos a verão assim.", "✅ Публикация перемещена. Все увидят её в этом порядке."],
+  offerAlreadyFirst: ["Esa publicación ya es la primera.", "That post is already first.", "Essa publicação já é a primeira.", "Эта публикация уже первая."],
+  offerAlreadyLast: ["Esa publicación ya es la última.", "That post is already last.", "Essa publicação já é a última.", "Эта публикация уже последняя."],
+  offerMoveFailed: ["No se pudo mover la publicación.", "The post could not be moved.", "Não foi possível mover a publicação.", "Не удалось переместить публикацию."],
+  orderOffersHint: ["Usa ⬆️ Subir y ⬇️ Bajar para ordenar las publicaciones: la primera de la lista es la que todos ven primero.", "Use ⬆️ Move up and ⬇️ Move down to order the posts: the first one in the list is what everyone sees first.", "Use ⬆️ Subir e ⬇️ Descer para ordenar as publicações: a primeira da lista é a que todos veem primeiro.", "Используйте ⬆️ Выше и ⬇️ Ниже, чтобы упорядочить публикации: первая в списке видна всем первой."],
+  notifAdminPromotedTitle: ["🛡️ ¡Ya eres administrador!", "🛡️ You're now an administrator!", "🛡️ Você agora é administrador!", "🛡️ Теперь вы администратор!"],
+  notifAdminPromotedBody: ["Tu rol cambió a Administrador. Ahora tienes acceso al panel de administrador con sus herramientas.", "Your role changed to Administrator. You now have access to the administrator panel and its tools.", "Sua função mudou para Administrador. Agora você tem acesso ao painel de administrador e suas ferramentas.", "Ваша роль изменилась на «Администратор». Теперь у вас есть доступ к панели администратора и её инструментам."],
+  notifRoleChangedTitle: ["👤 Tu rol cambió a Jugador", "👤 Your role changed to Player", "👤 Sua função mudou para Jogador", "👤 Ваша роль изменилась на «Игрок»"],
+  notifRoleChangedBody: ["Tu rol ahora es Jugador. Tu app se ajustó a tu nuevo rol.", "Your role is now Player. Your app has adjusted to your new role.", "Sua função agora é Jogador. Seu app se ajustou à nova função.", "Теперь ваша роль — «Игрок». Приложение подстроилось под новую роль."],
+  notifRoleChangedBodyReferrer: ["Ya no eres referenciador: tu rol ahora es Jugador. Se quitaron la pestaña y las herramientas de referenciador de tu app.", "You're no longer a referrer: your role is now Player. The referrer tab and tools were removed from your app.", "Você não é mais indicador: sua função agora é Jogador. A aba e as ferramentas de indicador foram removidas do seu app.", "Вы больше не партнёр: теперь ваша роль — «Игрок». Вкладка и инструменты партнёра убраны из приложения."],
+  notifRoleChangedBodyAdmin: ["Ya no eres administrador: tu rol ahora es Jugador. Se quitó el panel de administrador de tu app.", "You're no longer an administrator: your role is now Player. The administrator panel was removed from your app.", "Você não é mais administrador: sua função agora é Jogador. O painel de administrador foi removido do seu app.", "Вы больше не администратор: теперь ваша роль — «Игрок». Панель администратора убрана из приложения."],
+  tapSeeReferrals: ["Toca para ver tus referencias 👉", "Tap to see your referrals 👉", "Toque para ver suas indicações 👉", "Нажмите, чтобы посмотреть рефералов 👉"],
+  tapSeeAdmin: ["Toca para abrir el panel de administrador 👉", "Tap to open the administrator panel 👉", "Toque para abrir o painel de administrador 👉", "Нажмите, чтобы открыть панель администратора 👉"],
+  tapSeePoints: ["Toca para ver tus puntos 👉", "Tap to see your points 👉", "Toque para ver seus pontos 👉", "Нажмите, чтобы посмотреть ваши баллы 👉"],
   // __I18N_MORE__
 };
 function t(key, vars) {
@@ -1334,6 +1403,23 @@ function localizedNotification(r) {
       body: code
         ? t("notifReferralPromotedBody", { code })
         : t("notifReferralPromotedBodyGeneric"),
+    };
+  }
+  if (r.kind === "admin_promoted")
+    return {
+      title: t("notifAdminPromotedTitle"),
+      body: t("notifAdminPromotedBody"),
+    };
+  if (r.kind === "role_changed") {
+    let previous = r.metadata?.previous_role;
+    return {
+      title: t("notifRoleChangedTitle"),
+      body:
+        previous === "referrer"
+          ? t("notifRoleChangedBodyReferrer")
+          : previous === "admin"
+            ? t("notifRoleChangedBodyAdmin")
+            : t("notifRoleChangedBody"),
     };
   }
   if (r.kind === "points_earned")
@@ -1686,6 +1772,7 @@ async function Da() {
     (fe = !1),
     (ae = null),
     (Ie = null),
+    (referralProgramOpen = !1),
     (referralStats = null));
 }
 async function be(e, a, n, r, s) {
@@ -1740,14 +1827,36 @@ async function va() {
   ]);
   ((Ae = e), (Le = a));
 }
+function sortedOffers(list) {
+  return [...(list ?? [])].sort((a, b) => {
+    let ao = a.sort_order == null ? null : Number(a.sort_order),
+      bo = b.sort_order == null ? null : Number(b.sort_order);
+    if (ao != null && bo != null && ao !== bo) return ao - bo;
+    if (ao != null && bo == null) return -1;
+    if (ao == null && bo != null) return 1;
+    return String(b.created_at ?? "").localeCompare(
+      String(a.created_at ?? ""),
+    );
+  });
+}
 async function Ut() {
-  ve = await be(
-    "offers",
-    "id,title,description,price_usd:price_usd::text,media_type,media_url,media_path,active,created_at",
-    "id,title,description,price_usd,media_type,media_url,media_path,active,created_at",
-    "order=created_at.desc&limit=200",
-    ["price_usd"],
-  );
+  try {
+    ve = sortedOffers(
+      await ge(
+        "/rest/v1/offers?select=id,title,description,price_usd:price_usd::text,media_type,media_url,media_path,active,created_at,sort_order&order=sort_order.asc,created_at.desc&limit=200",
+      ),
+    );
+  } catch (e) {
+    if (!(e instanceof Qe) || e.status !== 400) throw e;
+    // Pre-SQL v6: sin sort_order, orden anterior (más nueva primero).
+    let rows = await ge(
+      "/rest/v1/offers?select=id,title,description,price_usd,media_type,media_url,media_path,active,created_at&order=created_at.desc&limit=200",
+    );
+    for (let row of rows)
+      if (typeof row.price_usd === "number")
+        row.price_usd = String(row.price_usd);
+    ve = sortedOffers(rows);
+  }
 }
 async function Kt(e, a, n) {
   let r = () =>
@@ -1840,7 +1949,7 @@ async function oe() {
     (await Ut(), await gt());
   } else ce = [];
   if (G?.role === "admin") (await va(), maybeAutoCleanup());
-  if (G?.is_referrer) await loadReferralStats();
+  if (isReferrerProfile()) await loadReferralStats();
   else referralStats = null;
 }
 
@@ -1953,6 +2062,22 @@ async function linkPendingReferral() {
     };
   }
 }
+function effectiveRole(profile) {
+  if (!profile) return "player";
+  if (profile.role === "admin") return "admin";
+  if (profile.is_referrer) return "referrer";
+  return "player";
+}
+function isReferrerProfile(profile = G) {
+  return !!profile && profile.role !== "admin" && !!profile.is_referrer;
+}
+function roleLabel(role) {
+  return role === "admin"
+    ? t("administrator")
+    : role === "referrer"
+      ? t("referrerRole")
+      : t("playerRole");
+}
 function referralCard() {
   let code = G.referral_code ?? referralStats?.referral_code ?? "—",
     message = savedReferralMessage(code) ?? referralShareText(code);
@@ -1965,6 +2090,7 @@ function referralCard() {
       <div class="balance">${k(G.points_balance)}<span> ${t("points")}</span></div>
       <p class="point-value big">${t("pointValue")}</p>
       <p class="hint">${t("referralEarnHint")}</p>
+      <p class="notice referral-usd-notice">${t("referralUsdNotice")}</p>
       <p class="muted">${t("yourReferralCode")}</p>
       <div class="referral-code">${j(code)}</div>
       <label style="text-align:left">${t("yourInviteMessage")}
@@ -1993,6 +2119,68 @@ function referralCard() {
       </ul>
       <p class="hint">${t("referralShareHint")}</p>
     </section>`;
+}
+function referralProgramCard() {
+  if (!G || G.role === "admin" || G.is_referrer) return "";
+  return `
+    <section class="card referral-program-card">
+      <h2>${t("programTitle")}</h2>
+      <p>${t("programInvite")}</p>
+      <button class="primary" data-action="open-referral-program">${t("moreInfo")}</button>
+    </section>`;
+}
+function referralProgramModal() {
+  if (!referralProgramOpen || !G || G.role === "admin" || G.is_referrer)
+    return "";
+  return `
+  <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="${t("programModalTitle")}">
+    <section class="card modal-card referral-program-modal">
+      <h2>${t("programModalTitle")}</h2>
+      <p>${t("programWhat")}</p>
+      <p>${t("programCode")}</p>
+      <p>${t("programShareNew")}</p>
+      <p class="notice">${t("programCodeCorrect")}</p>
+      <p>${t("programBenefit")}</p>
+      <p>${t("programAuto")}</p>
+      <button class="primary" data-action="join-referral-program" ${R ? "disabled" : ""}>${t("joinProgram")}</button>
+      <button class="secondary" data-action="close-referral-program" ${R ? "disabled" : ""}>${t("close")}</button>
+    </section>
+  </div>`;
+}
+async function joinReferralProgram() {
+  if (!G || G.role === "admin") {
+    b(t("adminCannotJoinProgram"), !0);
+    return;
+  }
+  if (G.is_referrer) {
+    referralProgramOpen = !1;
+    we = "referencias";
+    T();
+    return;
+  }
+  try {
+    ne(!0);
+    let e = await re("become_referrer", {});
+    referralProgramOpen = !1;
+    await oe();
+    we = "referencias";
+    b(
+      t("joinProgramSuccess", {
+        code: e?.referral_code ?? G?.referral_code ?? "—",
+      }),
+    );
+  } catch (err) {
+    let msg = err instanceof Error ? err.message : "";
+    b(
+      referralSetupError(msg) ??
+        (/admin_cannot_become_referrer/i.test(msg)
+          ? t("adminCannotJoinProgram")
+          : msg || t("joinProgramFailed")),
+      !0,
+    );
+  } finally {
+    ((R = !1), T());
+  }
 }
 async function shareReferral() {
   let code = G?.referral_code ?? referralStats?.referral_code;
@@ -2043,28 +2231,104 @@ async function copyReferralCode() {
   }
 }
 function referralSetupError(msg) {
+  if (
+    /admin_set_role|become_referrer|admin_move_offer/i.test(msg) ||
+    (/schema cache/i.test(msg) &&
+      /admin_set_role|become_referrer|admin_move_offer/i.test(msg))
+  )
+    return t("setupMissing", { file: "roles-orden-v6.sql" });
   return /admin_make_referrer|admin_cleanup_old_data|check_referral_code|link_referral|admin_referral_bonuses|admin_pay_referral_bonus|schema cache/i.test(
     msg,
   )
     ? t("setupMissing", { file: "referenciadores-v2.sql" })
     : null;
 }
-async function makeReferrer(id) {
+async function setUserRole(id, role) {
   if (G?.role !== "admin" || !id) return;
+  if (!["player", "referrer", "admin"].includes(role)) {
+    b(t("invalidRole"), !0);
+    return;
+  }
+  let target = Ae.find((n) => n.id === id);
+  if (id === G.id) {
+    b(t("cannotChangeOwnRole"), !0);
+    T();
+    return;
+  }
+  if (
+    !window.confirm(
+      t("confirmRoleChange", {
+        name: target?.username || t("noName"),
+        role: roleLabel(role),
+      }),
+    )
+  ) {
+    T();
+    return;
+  }
   try {
     ne(!0);
-    let e = await re("admin_make_referrer", { p_profile_id: id });
+    let e = await re("admin_set_role", {
+      p_profile_id: id,
+      p_role: role,
+    });
     await oe();
-    b(t("nowReferrer", { name: e.username, code: e.referral_code }));
+    let selected = Ae.find((n) => n.id === ee);
+    if (selected && (selected.is_referrer || selected.referral_code))
+      await loadAdminBonuses(selected.id);
+    b(
+      e?.changed === !1
+        ? t("roleUnchangedToast", {
+            name: e.username || target?.username || t("noName"),
+            role: roleLabel(e.role || role),
+          })
+        : role === "referrer" && e?.referral_code
+          ? t("nowReferrer", {
+              name: e.username || target?.username || t("noName"),
+              code: e.referral_code,
+            })
+          : t("roleChangedToast", {
+              name: e?.username || target?.username || t("noName"),
+              role: roleLabel(e?.role || role),
+            }),
+    );
   } catch (err) {
     let msg = err instanceof Error ? err.message : "";
     b(
       referralSetupError(msg) ??
-        (/cannot_make_admin_referrer/i.test(msg)
-          ? t("adminCannotReferrer")
-          : msg || t("makeReferrerFailed")),
+        (/cannot_change_own_role/i.test(msg)
+          ? t("cannotChangeOwnRole")
+          : /invalid_role/i.test(msg)
+            ? t("invalidRole")
+            : /profile_not_found/i.test(msg)
+              ? t("profileNotFound")
+              : msg || t("roleChangeFailed")),
       !0,
     );
+  } finally {
+    ((R = !1), T());
+  }
+}
+async function moveOffer(id, direction) {
+  if (G?.role !== "admin" || !id) return;
+  try {
+    ne(!0);
+    let e = await re("admin_move_offer", {
+      p_offer_id: id,
+      p_direction: direction,
+    });
+    await Ut();
+    b(
+      e?.moved
+        ? t("offerMoved")
+        : direction === "up"
+          ? t("offerAlreadyFirst")
+          : t("offerAlreadyLast"),
+      !e?.moved,
+    );
+  } catch (err) {
+    let msg = err instanceof Error ? err.message : "";
+    b(referralSetupError(msg) ?? (msg || t("offerMoveFailed")), !0);
   } finally {
     ((R = !1), T());
   }
@@ -2227,7 +2491,8 @@ async function payReferralBonus(bonusId) {
   }
 }
 function adminBonusesSection(e) {
-  if (!e?.is_referrer) return "";
+  // También para ex-referenciadores: sus bonos pendientes se conservan.
+  if (!e?.is_referrer && !e?.referral_code) return "";
   let body;
   if (adminBonusesFor !== e.id || (adminBonuses === null && !adminBonusesError))
     body = `<p class="muted">${t("loadingBonuses")}</p>`;
@@ -2778,7 +3043,7 @@ function ka(e) {
     );
   return `https://wa.me/${a}?text=${r}`;
 }
-function Fa(e, a) {
+function Fa(e, a, index = 0, total = 1) {
   let n = ka(e),
     r =
       e.media_type === "image" && e.media_url
@@ -2806,6 +3071,8 @@ function Fa(e, a) {
           ? `
       <p class="muted small">${e.active ? t("visiblePlayers") : t("hiddenOnlyYou")}</p>
       <div class="offer-actions">
+        <button class="secondary" data-action="move-offer" data-id="${e.id}" data-direction="up" ${index <= 0 || R ? "disabled" : ""}>${t("moveOfferUp")}</button>
+        <button class="secondary" data-action="move-offer" data-id="${e.id}" data-direction="down" ${index >= total - 1 || R ? "disabled" : ""}>${t("moveOfferDown")}</button>
         <button class="secondary" data-action="edit-offer" data-id="${e.id}">${t("edit")}</button>
         <button class="secondary" data-action="toggle-offer" data-id="${e.id}">${e.active ? t("hideOffer") : t("showOffer")}</button>
         <button class="danger" data-action="delete-offer" data-id="${e.id}">${t("delete")}</button>
@@ -2833,7 +3100,7 @@ function Sa() {
 function za(e) {
   let a = Ra(),
     n = he ? (ve.find((s) => s.id === he) ?? null) : null,
-    r = e ? ve : ve.filter((s) => s.active);
+    r = sortedOffers(e ? ve : ve.filter((s) => s.active));
   return `
   ${
     jt
@@ -2853,7 +3120,8 @@ function za(e) {
   <section class="card">
     <h2>${t("featuredOffers")}</h2>
     <p class="hint">${t("offersHint")}</p>
-    ${r.length ? `<div class="offers-grid">${r.map((s) => Fa(s, e)).join("")}</div>` : `<p class="muted">${t("noOffersYet")}</p>`}
+    ${e ? `<p class="hint">${t("orderOffersHint")}</p>` : ""}
+    ${r.length ? `<div class="offers-grid">${r.map((s, i) => Fa(s, e, i, r.length)).join("")}</div>` : `<p class="muted">${t("noOffersYet")}</p>`}
   </section>
   ${Sa()}
   ${
@@ -2905,9 +3173,21 @@ function Ua() {
                 ? "💵"
                 : r === "referral_promoted"
                   ? "🤝"
-                  : "\uD83C\uDF81",
+                  : r === "admin_promoted"
+                    ? "🛡️"
+                    : r === "role_changed"
+                      ? "👤"
+                      : "\uD83C\uDF81",
     a = (r) =>
-      r === "offer" ? t("tapSeeOffer") : t("tapSeeMovement"),
+      r === "offer"
+        ? t("tapSeeOffer")
+        : r === "referral_promoted" || r === "referral_signup"
+          ? t("tapSeeReferrals")
+          : r === "admin_promoted"
+            ? t("tapSeeAdmin")
+            : r === "role_changed"
+              ? t("tapSeePoints")
+              : t("tapSeeMovement"),
     n = Ne();
   return `
   <section class="card">
@@ -2958,6 +3238,13 @@ function qa(e) {
   if (!G) return `<main class="card"><p>${t("loadingProfile")}</p></main>`;
   let a = G.role === "admin",
     n = "";
+  // Cada rol solo ve sus ventanas: sin rol, la pestaña desaparece.
+  if (e === "admin" && !a) e = "puntos";
+  if (e === "referencias" && !isReferrerProfile()) e = "puntos";
+  if (
+    !["puntos", "referencias", "ofertas", "notificaciones", "historial", "cuenta", "admin"].includes(e)
+  )
+    e = "puntos";
   if (e === "ofertas") n = za(a);
   else if (e === "notificaciones") n = Ua();
   else if (e === "historial")
@@ -2999,7 +3286,7 @@ function qa(e) {
       <p><span class="muted">${t("role")}</span> <strong>${a ? t("administrator") : G.is_referrer ? t("referrerRole") : t("playerRole")}</strong></p>
       ${G.country ? `<p><span class="muted">${t("countryLabel")}</span> <strong>${flagEmoji(G.country)} ${j(countryName(G.country))}</strong></p>` : ""}
       <p><span class="muted">${t("languageLabel")}</span> <strong>${LANG_NAMES[LANG]}</strong></p>
-      ${G.is_referrer && G.referral_code ? `<p><span class="muted">${t("yourReferralCodeLabel")}</span> <strong>${j(G.referral_code)}</strong></p>` : ""}
+      ${!a && G.is_referrer && G.referral_code ? `<p><span class="muted">${t("yourReferralCodeLabel")}</span> <strong>${j(G.referral_code)}</strong></p>` : ""}
       ${
         a
           ? ""
@@ -3028,29 +3315,33 @@ function qa(e) {
       <p class="hint">${t("logoutHint")}</p>
     </section>`;
   else if (e === "admin" && a) n = Ja();
-  else if (G.is_referrer) n = referralCard();
+  else if (e === "referencias" && isReferrerProfile()) n = referralCard();
   else
     n = `
     <section class="card balance-card">
       <img class="logo-botitasof balance-logo animated" src="${je}" alt="botitasof" />
       <div class="balance-avatar">${Ke(G, "large")}</div>
-      <p class="muted">${t("hello")} <strong>${j(G.username || t("playerLowerFallback"))}</strong> \uD83D\uDC4B</p>
+      <p class="muted">${t("hello")} <strong>${j(G.username || t("playerLowerFallback"))}</strong> \uD83D\uDC4B
+      ${isReferrerProfile() ? `<span class="badge">${t("referrerBadge")}</span>` : ""}</p>
       <div class="balance">${k(G.points_balance)}<span> ${t("points")}</span></div>
       <p class="point-value big">${t("pointValue")}</p>
       <p class="muted">${t("playerIdLabel")}: <strong>${j(G.player_id ?? "—")}</strong></p>
       <p class="notice">${t("pointsOnlyHere")}</p>
       <p class="hint">${t("balanceHint")}</p>
-    </section>`;
+    </section>
+    ${referralProgramCard()}`;
   let r = Ne();
   return `
   ${qe(!1)}
   <main>${n}</main>
   ${Ce ? Za() : ""}
   ${ae ? Wa() : ""}
+  ${referralProgramModal()}
   ${Je()}
   ${Ka(a, e)}
-  <nav class="bottom-nav">
-    <button data-action="nav" data-tab="puntos" class="${e === "puntos" ? "active" : ""}">${G.is_referrer ? "🤝" : "\uD83C\uDFC6"}<span>${G.is_referrer ? t("navReferrals") : t("navPoints")}</span></button>
+  <nav class="bottom-nav ${isReferrerProfile() ? "has-referrals" : ""}">
+    <button data-action="nav" data-tab="puntos" class="${e === "puntos" ? "active" : ""}">\uD83C\uDFC6<span>${t("navPoints")}</span></button>
+    ${isReferrerProfile() ? `<button data-action="nav" data-tab="referencias" class="${e === "referencias" ? "active" : ""}">🤝<span>${t("navReferrals")}</span></button>` : ""}
     <button data-action="nav" data-tab="ofertas" class="${e === "ofertas" ? "active" : ""}">\uD83D\uDD25<span>${t("navOffers")}</span></button>
     <button data-action="toggle-menu" class="${fe || ["historial", "cuenta", "admin"].includes(e) ? "active" : ""}"
             aria-expanded="${fe}">☰<span>${t("navOptions")}</span></button>
@@ -3083,8 +3374,13 @@ function Ja() {
           ${Ke(n)}
           <div class="player-row-name">
             <strong>${j(n.username || t("noName"))}</strong>
-            ${n.role === "admin" ? '<span class="badge">ADMIN</span>' : ""}
-            ${n.is_referrer ? `<span class="badge">${t("referrerBadge")}</span>` : ""}
+            ${
+              effectiveRole(n) === "admin"
+                ? `<span class="badge">${t("adminBadge")}</span>`
+                : effectiveRole(n) === "referrer"
+                  ? `<span class="badge">${t("referrerBadge")}</span>`
+                  : `<span class="badge">${t("playerBadge")}</span>`
+            }
           </div>
           <div class="amount pos player-row-points">${k(n.points_balance)} ${t("pts")}</div>
         </div>
@@ -3095,13 +3391,17 @@ function Ja() {
           ${n.is_referrer && n.referral_code ? `<span>${t("codeLabel")} <strong>${j(n.referral_code)}</strong></span>` : ""}
           ${n.referred_by ? `<span>${t("referredBadge")}</span>` : ""}
         </div>
-        ${
-          n.role !== "admin" && !n.is_referrer
-            ? `
-        <button class="secondary player-delete-btn" data-action="make-referrer" data-id="${n.id}"
-                title="${t("makeReferrerTitle")}">${t("makeReferrer")}</button>`
-            : ""
-        }
+        <div class="role-controls">
+          <label>${t("changeRole")}
+            <select data-role-select data-id="${n.id}" ${n.id === G?.id || R ? "disabled" : ""}>
+              <option value="player" ${effectiveRole(n) === "player" ? "selected" : ""}>${t("playerRole")}</option>
+              <option value="referrer" ${effectiveRole(n) === "referrer" ? "selected" : ""}>${t("referrerRole")}</option>
+              <option value="admin" ${effectiveRole(n) === "admin" ? "selected" : ""}>${t("administrator")}</option>
+            </select>
+          </label>
+          <button class="secondary" data-action="apply-role" data-id="${n.id}" ${n.id === G?.id || R ? "disabled" : ""}>${t("applyRole")}</button>
+          ${n.id === G?.id ? `<p class="hint">${t("cannotChangeOwnRole")}</p>` : ""}
+        </div>
         ${
           n.role !== "admin" && n.id !== G?.id
             ? `
@@ -3854,13 +4154,24 @@ async function Bn(e) {
     } catch {}
   }
   let n = Ht(a);
-  if (a.kind === "referral_promoted" || a.kind === "referral_signup") {
-    we = "puntos";
+  if (
+    a.kind === "referral_promoted" ||
+    a.kind === "referral_signup" ||
+    a.kind === "admin_promoted" ||
+    a.kind === "role_changed"
+  ) {
     try {
       await oe();
-    } catch {
-      T();
-    }
+    } catch {}
+    we =
+      a.kind === "admin_promoted" && G?.role === "admin"
+        ? "admin"
+        : (a.kind === "referral_promoted" ||
+              a.kind === "referral_signup") &&
+            isReferrerProfile()
+          ? "referencias"
+          : "puntos";
+    T();
     return;
   }
   if (a.kind === "offer") {
@@ -3890,10 +4201,26 @@ function pn() {
   let e = async () => {
     if (!U || !G || document.hidden) return;
     try {
-      let a = Ne();
-      if ((await gt(), Xe(), Ne() > a && we !== "notificaciones"))
-        Ge("confirm");
-      if (we === "notificaciones") T();
+      let a = Ne(),
+        known = new Set(ce.map((n) => n.id));
+      await gt();
+      Xe();
+      if (Ne() > a && we !== "notificaciones") Ge("confirm");
+      // Si el admin cambió mi rol, refresca perfil/herramientas en vivo.
+      if (
+        ce.some(
+          (n) =>
+            !known.has(n.id) &&
+            ["referral_promoted", "admin_promoted", "role_changed"].includes(
+              n.kind,
+            ),
+        )
+      ) {
+        await oe();
+        if (we === "referencias" && !isReferrerProfile()) we = "puntos";
+        if (we === "admin" && G?.role !== "admin") we = "puntos";
+        T();
+      } else if (we === "notificaciones") T();
     } catch {}
   };
   (window.setInterval(() => {
@@ -3991,8 +4318,29 @@ function Dn() {
           await payReferralBonus(M.dataset.id);
           return;
         }
-        if (C === "make-referrer" && M.dataset.id) {
-          await makeReferrer(M.dataset.id);
+        if (C === "apply-role" && M.dataset.id) {
+          let select = de.querySelector(
+            `select[data-role-select][data-id="${M.dataset.id}"]`,
+          );
+          await setUserRole(M.dataset.id, select?.value);
+          return;
+        }
+        if (C === "move-offer" && M.dataset.id) {
+          await moveOffer(M.dataset.id, M.dataset.direction);
+          return;
+        }
+        if (C === "open-referral-program") {
+          referralProgramOpen = !0;
+          T();
+          return;
+        }
+        if (C === "close-referral-program") {
+          referralProgramOpen = !1;
+          T();
+          return;
+        }
+        if (C === "join-referral-program") {
+          await joinReferralProgram();
           return;
         }
         if (C === "cleanup-now") {
@@ -4002,12 +4350,16 @@ function Dn() {
         if (C === "select-player") {
           if (
             P.target.closest('[data-action="delete-player"]') ||
-            P.target.closest('[data-action="make-referrer"]')
+            P.target.closest('[data-action="apply-role"]') ||
+            P.target.closest(".role-controls")
           )
             return;
           ee = M.dataset.id ?? null;
           let selected = Ae.find((n) => n.id === ee);
-          if (selected?.is_referrer && adminBonusesFor !== ee)
+          if (
+            (selected?.is_referrer || selected?.referral_code) &&
+            adminBonusesFor !== ee
+          )
             loadAdminBonuses(ee);
           T();
         }
