@@ -813,6 +813,9 @@ input[type="file"] { padding: 11px 14px; font-size: 15px; }
 .snowflake{position:absolute;top:-12px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 0 6px rgba(255,255,255,.8);opacity:.85;animation-name:snow-fall;animation-timing-function:linear;animation-iteration-count:infinite;}
 @keyframes snow-fall{0%{transform:translate3d(0,-12px,0)}100%{transform:translate3d(var(--drift,0px),105dvh,0)}}
 @media (prefers-reduced-motion: reduce){.snow-overlay{display:none}}
+
+.snowflake{width:auto;height:auto;border-radius:0;background:none;box-shadow:none;color:rgba(255,255,255,.95);text-shadow:0 0 7px rgba(186,230,253,.95),0 0 2px #fff;line-height:1;}
+@keyframes snow-fall{0%{transform:translate3d(0,-24px,0) rotate(0deg)}50%{transform:translate3d(calc(var(--drift,0px)/2),52dvh,0) rotate(180deg)}100%{transform:translate3d(var(--drift,0px),105dvh,0) rotate(360deg)}}
 </style>
   </head>
   <body>
@@ -2201,11 +2204,11 @@ function snowOverlay() {
   let flakes = "";
   for (let i = 0; i < 42; i++) {
     let left = (i * 37) % 100,
-      size = 3 + ((i * 13) % 5),
+      size = 11 + ((i * 13) % 13),
       dur = 9 + ((i * 7) % 9),
       delay = -((i * 11) % 14),
       drift = ((i * 17) % 41) - 20;
-    flakes += `<span class="snowflake" style="left:${left}%;width:${size}px;height:${size}px;animation-duration:${dur}s;animation-delay:${delay}s;--drift:${drift}px"></span>`;
+    flakes += `<span class="snowflake" style="left:${left}%;font-size:${size}px;animation-duration:${dur}s;animation-delay:${delay}s;--drift:${drift}px">❄</span>`;
   }
   return `<div class="snow-overlay" aria-hidden="true">${flakes}</div>`;
 }
