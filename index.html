@@ -780,6 +780,17 @@ input[type="file"] { padding: 11px 14px; font-size: 15px; }
 .payment-row strong { display:block; white-space:nowrap; overflow-x:auto; overflow-wrap:normal; word-break:normal; font-size:15px; letter-spacing:.2px; scrollbar-width:none; }
 .payment-row strong::-webkit-scrollbar { display:none; }
 .payment-copy { padding:8px 11px; font-size:14px; }
+
+.modal-backdrop { z-index: 90; }
+.payment-modal { color:#fff; width:min(480px,100%); }
+.payment-modal-head { top:-20px; margin:-20px -20px 12px; padding:16px 20px 10px; background:#171126; border-radius:18px 18px 0 0; }
+.payment-warning { color:#fff; }
+.payment-list { gap:6px; }
+.payment-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px; padding:9px 4px; }
+.payment-row .row-main { overflow:hidden; }
+.payment-row .muted { color:#cbd5e1 !important; }
+.payment-row strong { color:#fff !important; font-size:15px; line-height:1.35; }
+.payment-modal .payment-copy { width:auto !important; min-width:96px; margin:0; }
 </style>
   </head>
   <body>
