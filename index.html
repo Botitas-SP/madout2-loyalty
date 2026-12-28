@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#070b24" />
+    <title>MadOut2 Loyalty — Puntos BigCityOnline</title>
+    <meta
+      name="description"
+      content="Sistema de lealtad para jugadores de MadOut2 BigCityOnline: regístrate con tu nombre de usuario y tu ID de jugador, gana el 5% de cada compra en puntos y genera tu tarjeta gamer con código QR."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="MadOut2 Loyalty — Puntos BigCityOnline" />
+    <meta
+      property="og:description"
+      content="Gana el 5% de cada compra en puntos y genera tu tarjeta de lealtad con QR."
+    />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%99%EF%B8%8F%3C/text%3E%3C/svg%3E" />
+    <style>:root {
+  --bg: #070b24;
+  --panel: rgba(16, 23, 54, 0.88);
+  --panel-2: rgba(24, 16, 56, 0.92);
+  --cyan: #22d3ee;
+  --pink: #ff2d95;
+  --yellow: #facc15;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: rgba(34, 211, 238, 0.35);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(900px 480px at 85% -5%, rgba(255, 45, 149, 0.28), transparent 60%),
+    radial-gradient(800px 500px at 0% 10%, rgba(34, 211, 238, 0.22), transparent 60%),
+    linear-gradient(180deg, #070b24 0%, #141038 55%, #1c0730 100%);
+  min-height: 100dvh;
+}
+#root {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 20px 16px 110px;
+}
+.hero { text-align: center; padding: 18px 0 8px; }
+.hero-badge { font-size: 40px; filter: drop-shadow(0 0 14px rgba(34, 211, 238, 0.8)); }
+.hero h1 {
+  margin: 6px 0 4px;
+  font-size: clamp(30px, 8vw, 42px);
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #fff;
+  text-shadow: 0 0 18px rgba(34, 211, 238, 0.9), 0 0 42px rgba(255, 45, 149, 0.55);
+}
+.hero h1 span { color: var(--pink); text-shadow: 0 0 18px rgba(255, 45, 149, 0.95); }
+.hero p { margin: 0; color: #cbd5e1; }
+.hero strong { color: var(--yellow); }
+
+.card {
+  background: linear-gradient(160deg, var(--panel), var(--panel-2));
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 20px;
+  margin: 16px 0;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.card h2 { margin: 0 0 14px; font-size: 21px; }
+
+.tabs {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  background: rgba(0, 0, 0, 0.35); border-radius: 14px; padding: 6px; margin-bottom: 16px;
+}
+.tabs button {
+  border: 0; border-radius: 10px; padding: 12px; cursor: pointer;
+  background: transparent; color: var(--muted); font-weight: 700; font-size: 16px;
+}
+.tabs button.active {
+  background: linear-gradient(90deg, var(--cyan), #818cf8);
+  color: #04121a; box-shadow: 0 0 18px rgba(34, 211, 238, 0.55);
+}
+
+label { display: block; font-weight: 600; margin: 14px 0; color: #e2e8f0; }
+input {
+  display: block; width: 100%; margin-top: 7px; padding: 14px;
+  border-radius: 12px; border: 1px solid rgba(148, 163, 184, 0.4);
+  background: rgba(2, 6, 23, 0.65); color: #fff; font-size: 17px;
+}
+input:focus { outline: 2px solid var(--cyan); border-color: var(--cyan); }
+
+button.primary, a.primary {
+  display: block; width: 100%; text-align: center; text-decoration: none;
+  border: 0; border-radius: 14px; padding: 15px; margin: 16px 0 8px;
+  font-size: 17px; font-weight: 800; cursor: pointer; color: #1a0533;
+  background: linear-gradient(90deg, var(--cyan), var(--pink));
+  box-shadow: 0 6px 24px rgba(255, 45, 149, 0.45);
+}
+button.primary:disabled { opacity: 0.55; cursor: wait; }
+button.secondary {
+  display: block; width: 100%; border-radius: 14px; padding: 13px; margin: 8px 0;
+  font-size: 16px; font-weight: 700; cursor: pointer; color: var(--cyan);
+  background: rgba(34, 211, 238, 0.08); border: 1px solid var(--border);
+}
+button.secondary:disabled { opacity: 0.4; cursor: not-allowed; }
+button.danger {
+  display: block; width: 100%; border-radius: 14px; padding: 13px; margin: 18px 0 4px;
+  font-size: 16px; font-weight: 700; cursor: pointer; color: #fda4af;
+  background: rgba(244, 63, 94, 0.1); border: 1px solid rgba(244, 63, 94, 0.45);
+}
+button.link {
+  display: block; margin: 14px auto 0; background: none; border: 0;
+  color: #f0abfc; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: underline;
+}
+.actions { display: grid; gap: 2px; }
+
+.notice {
+  background: rgba(250, 204, 21, 0.12); border: 1px solid rgba(250, 204, 21, 0.5);
+  border-radius: 12px; padding: 12px; color: #fef9c3;
+}
+.error-box { background: rgba(244, 63, 94, 0.14); border-color: rgba(244, 63, 94, 0.55); color: #ffe4e6; }
+.hint { color: var(--muted); font-size: 14px; line-height: 1.45; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.foot { text-align: center; color: var(--muted); font-size: 14px; padding: 0 12px; }
+
+.balance-card { text-align: center; }
+.balance {
+  font-size: clamp(52px, 14vw, 76px); font-weight: 900; line-height: 1.05;
+  color: var(--yellow); text-shadow: 0 0 26px rgba(250, 204, 21, 0.65);
+  margin: 8px 0; word-break: break-all;
+}
+.balance span { font-size: 22px; color: #e2e8f0; text-shadow: none; }
+.public-name { font-size: 32px; margin-bottom: 4px; }
+
+.card-preview { margin: 16px 0; }
+.card-preview img, .card-preview canvas {
+  width: 100%; height: auto; border-radius: 16px;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.6), 0 0 24px rgba(34, 211, 238, 0.35);
+}
+
+.list { list-style: none; margin: 0; padding: 0; }
+.row {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 13px 4px; border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+}
+.row:last-child { border-bottom: 0; }
+.row.selectable { cursor: pointer; border-radius: 12px; padding-left: 10px; padding-right: 10px; }
+.row.selectable:hover { background: rgba(34, 211, 238, 0.08); }
+.row.selected { background: rgba(255, 45, 149, 0.14); outline: 1px solid rgba(255, 45, 149, 0.6); }
+.amount { text-align: right; font-weight: 800; white-space: nowrap; }
+.pos { color: #4ade80; }
+.neg { color: #fb7185; }
+.badge {
+  background: var(--pink); color: #fff; font-size: 11px; font-weight: 800;
+  border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: middle;
+}
+
+.bottom-nav {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: 12px;
+  width: min(528px, calc(100% - 24px));
+  display: flex; gap: 6px; padding: 8px;
+  background: rgba(7, 11, 36, 0.92); backdrop-filter: blur(10px);
+  border: 1px solid var(--border); border-radius: 18px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+}
+.bottom-nav button {
+  flex: 1; border: 0; border-radius: 12px; padding: 9px 4px; cursor: pointer;
+  background: transparent; color: var(--muted); font-size: 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.bottom-nav button span { font-size: 12px; font-weight: 700; }
+.bottom-nav button.active {
+  background: linear-gradient(90deg, rgba(34, 211, 238, 0.25), rgba(255, 45, 149, 0.25));
+  color: #fff;
+}
+
+.toast {
+  position: fixed; left: 50%; transform: translate(-50%, 24px); bottom: 96px;
+  width: min(500px, calc(100% - 32px)); z-index: 50;
+  background: #0f2a1d; color: #bbf7d0; border: 1px solid #22c55e;
+  border-radius: 14px; padding: 14px 16px; font-weight: 600; text-align: center;
+  opacity: 0; pointer-events: none; transition: all 0.25s ease;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.error { background: #3a0a16; color: #fecdd3; border-color: #f43f5e; }
+</style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <noscript>
+      <p style="font-family: system-ui, sans-serif; padding: 2rem; text-align: center; color: #fff">
+        MadOut2 Loyalty necesita JavaScript activado. Actívalo en tu navegador y vuelve a abrir este enlace.
+      </p>
+    </noscript>
+    <script type="module">var et=Object.create;var{getPrototypeOf:tt,defineProperty:Ie,getOwnPropertyNames:rt}=Object;var Pe=Object.prototype.hasOwnProperty;function at(r){return this[r]}var nt,ot,st=(r,s,f)=>{var x=r!=null&&typeof r==="object";if(x){var e=s?nt??=new WeakMap:ot??=new WeakMap,_=e.get(r);if(_)return _}f=r!=null?et(tt(r)):{};let B=s||!r||!r.__esModule||!Pe.call(r,"default")?Ie(f,"default",{value:r,enumerable:!0}):f;if(r&&typeof r==="object"||typeof r==="function"){for(let A of rt(r))if(!Pe.call(B,A))Ie(B,A,{get:at.bind(r,A),enumerable:!0})}if(x)e.set(r,B);return B};var it=(r,s)=>()=>(s||r((s={exports:{}}).exports,s),s.exports);var Ne=it(function(Re,je){var Le=function(){var r=function(g,y){var m=236,b=17,o=g,p=f[y],a=null,t=0,v=null,u=[],h={},M=function(i,l){if(t=o*4+17,a=function(n){var d=Array(n);for(var c=0;c<n;c+=1){d[c]=Array(n);for(var w=0;w<n;w+=1)d[c][w]=null}return d}(t),k(0,0),k(t-7,0),k(0,t-7),U(),j(),V(i,l),o>=7)Y(i);if(v==null)v=Ze(o,p,u);X(v,l)},k=function(i,l){for(var n=-1;n<=7;n+=1){if(i+n<=-1||t<=i+n)continue;for(var d=-1;d<=7;d+=1){if(l+d<=-1||t<=l+d)continue;if(0<=n&&n<=6&&(d==0||d==6)||0<=d&&d<=6&&(n==0||n==6)||2<=n&&n<=4&&2<=d&&d<=4)a[i+n][l+d]=!0;else a[i+n][l+d]=!1}}},I=function(){var i=0,l=0;for(var n=0;n<8;n+=1){M(!0,n);var d=e.getLostPoint(h);if(n==0||i>d)i=d,l=n}return l},j=function(){for(var i=8;i<t-8;i+=1){if(a[i][6]!=null)continue;a[i][6]=i%2==0}for(var l=8;l<t-8;l+=1){if(a[6][l]!=null)continue;a[6][l]=l%2==0}},U=function(){var i=e.getPatternPosition(o);for(var l=0;l<i.length;l+=1)for(var n=0;n<i.length;n+=1){var d=i[l],c=i[n];if(a[d][c]!=null)continue;for(var w=-2;w<=2;w+=1)for(var C=-2;C<=2;C+=1)if(w==-2||w==2||C==-2||C==2||w==0&&C==0)a[d+w][c+C]=!0;else a[d+w][c+C]=!1}},Y=function(i){var l=e.getBCHTypeNumber(o);for(var n=0;n<18;n+=1){var d=!i&&(l>>n&1)==1;a[Math.floor(n/3)][n%3+t-8-3]=d}for(var n=0;n<18;n+=1){var d=!i&&(l>>n&1)==1;a[n%3+t-8-3][Math.floor(n/3)]=d}},V=function(i,l){var n=p<<3|l,d=e.getBCHTypeInfo(n);for(var c=0;c<15;c+=1){var w=!i&&(d>>c&1)==1;if(c<6)a[c][8]=w;else if(c<8)a[c+1][8]=w;else a[t-15+c][8]=w}for(var c=0;c<15;c+=1){var w=!i&&(d>>c&1)==1;if(c<8)a[8][t-c-1]=w;else if(c<9)a[8][15-c-1+1]=w;else a[8][15-c-1]=w}a[t-8][8]=!i},X=function(i,l){var n=-1,d=t-1,c=7,w=0,C=e.getMaskFunction(l);for(var T=t-1;T>0;T-=2){if(T==6)T-=1;while(!0){for(var P=0;P<2;P+=1)if(a[d][T-P]==null){var N=!1;if(w<i.length)N=(i[w]>>>c&1)==1;var E=C(d,T-P);if(E)N=!N;if(a[d][T-P]=N,c-=1,c==-1)w+=1,c=7}if(d+=n,d<0||t<=d){d-=n,n=-n;break}}}},se=function(i,l){var n=0,d=0,c=0,w=Array(l.length),C=Array(l.length);for(var T=0;T<l.length;T+=1){var P=l[T].dataCount,N=l[T].totalCount-P;d=Math.max(d,P),c=Math.max(c,N),w[T]=Array(P);for(var E=0;E<w[T].length;E+=1)w[T][E]=255&i.getBuffer()[E+n];n+=P;var Q=e.getErrorCorrectPolynomial(N),K=B(w[T],Q.getLength()-1),$e=K.mod(Q);C[T]=Array(Q.getLength()-1);for(var E=0;E<C[T].length;E+=1){var ke=E+$e.getLength()-C[T].length;C[T][E]=ke>=0?$e.getAt(ke):0}}var De=0;for(var E=0;E<l.length;E+=1)De+=l[E].totalCount;var xe=Array(De),me=0;for(var E=0;E<d;E+=1)for(var T=0;T<l.length;T+=1)if(E<w[T].length)xe[me]=w[T][E],me+=1;for(var E=0;E<c;E+=1)for(var T=0;T<l.length;T+=1)if(E<C[T].length)xe[me]=C[T][E],me+=1;return xe},Ze=function(i,l,n){var d=A.getRSBlocks(i,l),c=S();for(var w=0;w<n.length;w+=1){var C=n[w];c.put(C.getMode(),4),c.put(C.getLength(),e.getLengthInBits(C.getMode(),i)),C.write(c)}var T=0;for(var w=0;w<d.length;w+=1)T+=d[w].dataCount;if(c.getLengthInBits()>T*8)throw"code length overflow. ("+c.getLengthInBits()+">"+T*8+")";if(c.getLengthInBits()+4<=T*8)c.put(0,4);while(c.getLengthInBits()%8!=0)c.putBit(!1);while(!0){if(c.getLengthInBits()>=T*8)break;if(c.put(m,8),c.getLengthInBits()>=T*8)break;c.put(b,8)}return se(c,d)};h.addData=function(i,l){l=l||"Byte";var n=null;switch(l){case"Numeric":n=D(i);break;case"Alphanumeric":n=O(i);break;case"Byte":n=_e(i);break;case"Kanji":n=ae(i);break;default:throw"mode:"+l}u.push(n),v=null},h.isDark=function(i,l){if(i<0||t<=i||l<0||t<=l)throw i+","+l;return a[i][l]},h.getModuleCount=function(){return t},h.make=function(){if(o<1){var i=1;for(;i<40;i++){var l=A.getRSBlocks(i,p),n=S();for(var d=0;d<u.length;d++){var c=u[d];n.put(c.getMode(),4),n.put(c.getLength(),e.getLengthInBits(c.getMode(),i)),c.write(n)}var w=0;for(var d=0;d<l.length;d++)w+=l[d].dataCount;if(n.getLengthInBits()<=w*8)break}o=i}M(!1,I())},h.createTableTag=function(i,l){i=i||2,l=typeof l>"u"?i*4:l;var n="";n+='<table style="',n+=" border-width: 0px; border-style: none;",n+=" border-collapse: collapse;",n+=" padding: 0px; margin: "+l+"px;",n+='">',n+="<tbody>";for(var d=0;d<h.getModuleCount();d+=1){n+="<tr>";for(var c=0;c<h.getModuleCount();c+=1)n+='<td style="',n+=" border-width: 0px; border-style: none;",n+=" border-collapse: collapse;",n+=" padding: 0px; margin: 0px;",n+=" width: "+i+"px;",n+=" height: "+i+"px;",n+=" background-color: ",n+=h.isDark(d,c)?"#000000":"#ffffff",n+=";",n+='"/>';n+="</tr>"}return n+="</tbody>",n+="</table>",n},h.createSvgTag=function(i,l,n,d){var c={};if(typeof arguments[0]=="object")c=arguments[0],i=c.cellSize,l=c.margin,n=c.alt,d=c.title;i=i||2,l=typeof l>"u"?i*4:l,n=typeof n==="string"?{text:n}:n||{},n.text=n.text||null,n.id=n.text?n.id||"qrcode-description":null,d=typeof d==="string"?{text:d}:d||{},d.text=d.text||null,d.id=d.text?d.id||"qrcode-title":null;var w=h.getModuleCount()*i+l*2,C,T,P,N,E="",Q;Q="l"+i+",0 0,"+i+" -"+i+",0 0,-"+i+"z ",E+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',E+=!c.scalable?' width="'+w+'px" height="'+w+'px"':"",E+=' viewBox="0 0 '+w+" "+w+'" ',E+=' preserveAspectRatio="xMinYMin meet"',E+=d.text||n.text?' role="img" aria-labelledby="'+ie([d.id,n.id].join(" ").trim())+'"':"",E+=">",E+=d.text?'<title id="'+ie(d.id)+'">'+ie(d.text)+"</title>":"",E+=n.text?'<description id="'+ie(n.id)+'">'+ie(n.text)+"</description>":"",E+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',E+='<path d="';for(P=0;P<h.getModuleCount();P+=1){N=P*i+l;for(C=0;C<h.getModuleCount();C+=1)if(h.isDark(P,C))T=C*i+l,E+="M"+T+","+N+Q}return E+='" stroke="transparent" fill="black"/>',E+="</svg>",E},h.createDataURL=function(i,l){i=i||2,l=typeof l>"u"?i*4:l;var n=h.getModuleCount()*i+l*2,d=l,c=n-l;return oe(n,n,function(w,C){if(d<=w&&w<c&&d<=C&&C<c){var T=Math.floor((w-d)/i),P=Math.floor((C-d)/i);return h.isDark(P,T)?0:1}else return 1})},h.createImgTag=function(i,l,n){i=i||2,l=typeof l>"u"?i*4:l;var d=h.getModuleCount()*i+l*2,c="";if(c+="<img",c+=' src="',c+=h.createDataURL(i,l),c+='"',c+=' width="',c+=d,c+='"',c+=' height="',c+=d,c+='"',n)c+=' alt="',c+=ie(n),c+='"';return c+="/>",c};var ie=function(i){var l="";for(var n=0;n<i.length;n+=1){var d=i.charAt(n);switch(d){case"<":l+="&lt;";break;case">":l+="&gt;";break;case"&":l+="&amp;";break;case'"':l+="&quot;";break;default:l+=d;break}}return l},ze=function(i){var l=1;i=typeof i>"u"?l*2:i;var n=h.getModuleCount()*l+i*2,d=i,c=n-i,w,C,T,P,N,E={"██":"█","█ ":"▀"," █":"▄","  ":" "},Q={"██":"▀","█ ":"▀"," █":" ","  ":" "},K="";for(w=0;w<n;w+=2){T=Math.floor((w-d)/l),P=Math.floor((w+1-d)/l);for(C=0;C<n;C+=1){if(N="█",d<=C&&C<c&&d<=w&&w<c&&h.isDark(T,Math.floor((C-d)/l)))N=" ";if(d<=C&&C<c&&d<=w+1&&w+1<c&&h.isDark(P,Math.floor((C-d)/l)))N+=" ";else N+="█";K+=i<1&&w+1>=c?Q[N]:E[N]}K+=`
+`}if(n%2&&i>0)return K.substring(0,K.length-n-1)+Array(n+1).join("▀");return K.substring(0,K.length-1)};return h.createASCII=function(i,l){if(i=i||1,i<2)return ze(l);i-=1,l=typeof l>"u"?i*2:l;var n=h.getModuleCount()*i+l*2,d=l,c=n-l,w,C,T,P,N=Array(i+1).join("██"),E=Array(i+1).join("  "),Q="",K="";for(w=0;w<n;w+=1){T=Math.floor((w-d)/i),K="";for(C=0;C<n;C+=1){if(P=1,d<=C&&C<c&&d<=w&&w<c&&h.isDark(T,Math.floor((C-d)/i)))P=0;K+=P?N:E}for(T=0;T<i;T+=1)Q+=K+`
+`}return Q.substring(0,Q.length-1)},h.renderTo2dContext=function(i,l){l=l||2;var n=h.getModuleCount();for(var d=0;d<n;d++)for(var c=0;c<n;c++)i.fillStyle=h.isDark(d,c)?"black":"white",i.fillRect(d*l,c*l,l,l)},h};r.stringToBytesFuncs={default:function(g){var y=[];for(var m=0;m<g.length;m+=1){var b=g.charCodeAt(m);y.push(b&255)}return y}},r.stringToBytes=r.stringToBytesFuncs.default,r.createStringToBytes=function(g,y){var m=function(){var o=ce(g),p=function(){var j=o.read();if(j==-1)throw"eof";return j},a=0,t={};while(!0){var v=o.read();if(v==-1)break;var u=p(),h=p(),M=p(),k=String.fromCharCode(v<<8|u),I=h<<8|M;t[k]=I,a+=1}if(a!=y)throw a+" != "+y;return t}(),b=63;return function(o){var p=[];for(var a=0;a<o.length;a+=1){var t=o.charCodeAt(a);if(t<128)p.push(t);else{var v=m[o.charAt(a)];if(typeof v=="number")if((v&255)==v)p.push(v);else p.push(v>>>8),p.push(v&255);else p.push(b)}}return p}};var s={MODE_NUMBER:1,MODE_ALPHA_NUM:2,MODE_8BIT_BYTE:4,MODE_KANJI:8},f={L:1,M:0,Q:3,H:2},x={PATTERN000:0,PATTERN001:1,PATTERN010:2,PATTERN011:3,PATTERN100:4,PATTERN101:5,PATTERN110:6,PATTERN111:7},e=function(){var g=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],y=1335,m=7973,b=21522,o={},p=function(a){var t=0;while(a!=0)t+=1,a>>>=1;return t};return o.getBCHTypeInfo=function(a){var t=a<<10;while(p(t)-p(y)>=0)t^=y<<p(t)-p(y);return(a<<10|t)^b},o.getBCHTypeNumber=function(a){var t=a<<12;while(p(t)-p(m)>=0)t^=m<<p(t)-p(m);return a<<12|t},o.getPatternPosition=function(a){return g[a-1]},o.getMaskFunction=function(a){switch(a){case x.PATTERN000:return function(t,v){return(t+v)%2==0};case x.PATTERN001:return function(t,v){return t%2==0};case x.PATTERN010:return function(t,v){return v%3==0};case x.PATTERN011:return function(t,v){return(t+v)%3==0};case x.PATTERN100:return function(t,v){return(Math.floor(t/2)+Math.floor(v/3))%2==0};case x.PATTERN101:return function(t,v){return t*v%2+t*v%3==0};case x.PATTERN110:return function(t,v){return(t*v%2+t*v%3)%2==0};case x.PATTERN111:return function(t,v){return(t*v%3+(t+v)%2)%2==0};default:throw"bad maskPattern:"+a}},o.getErrorCorrectPolynomial=function(a){var t=B([1],0);for(var v=0;v<a;v+=1)t=t.multiply(B([1,_.gexp(v)],0));return t},o.getLengthInBits=function(a,t){if(1<=t&&t<10)switch(a){case s.MODE_NUMBER:return 10;case s.MODE_ALPHA_NUM:return 9;case s.MODE_8BIT_BYTE:return 8;case s.MODE_KANJI:return 8;default:throw"mode:"+a}else if(t<27)switch(a){case s.MODE_NUMBER:return 12;case s.MODE_ALPHA_NUM:return 11;case s.MODE_8BIT_BYTE:return 16;case s.MODE_KANJI:return 10;default:throw"mode:"+a}else if(t<41)switch(a){case s.MODE_NUMBER:return 14;case s.MODE_ALPHA_NUM:return 13;case s.MODE_8BIT_BYTE:return 16;case s.MODE_KANJI:return 12;default:throw"mode:"+a}else throw"type:"+t},o.getLostPoint=function(a){var t=a.getModuleCount(),v=0;for(var u=0;u<t;u+=1)for(var h=0;h<t;h+=1){var M=0,k=a.isDark(u,h);for(var I=-1;I<=1;I+=1){if(u+I<0||t<=u+I)continue;for(var j=-1;j<=1;j+=1){if(h+j<0||t<=h+j)continue;if(I==0&&j==0)continue;if(k==a.isDark(u+I,h+j))M+=1}}if(M>5)v+=3+M-5}for(var u=0;u<t-1;u+=1)for(var h=0;h<t-1;h+=1){var U=0;if(a.isDark(u,h))U+=1;if(a.isDark(u+1,h))U+=1;if(a.isDark(u,h+1))U+=1;if(a.isDark(u+1,h+1))U+=1;if(U==0||U==4)v+=3}for(var u=0;u<t;u+=1)for(var h=0;h<t-6;h+=1)if(a.isDark(u,h)&&!a.isDark(u,h+1)&&a.isDark(u,h+2)&&a.isDark(u,h+3)&&a.isDark(u,h+4)&&!a.isDark(u,h+5)&&a.isDark(u,h+6))v+=40;for(var h=0;h<t;h+=1)for(var u=0;u<t-6;u+=1)if(a.isDark(u,h)&&!a.isDark(u+1,h)&&a.isDark(u+2,h)&&a.isDark(u+3,h)&&a.isDark(u+4,h)&&!a.isDark(u+5,h)&&a.isDark(u+6,h))v+=40;var Y=0;for(var h=0;h<t;h+=1)for(var u=0;u<t;u+=1)if(a.isDark(u,h))Y+=1;var V=Math.abs(100*Y/t/t-50)/5;return v+=V*10,v},o}(),_=function(){var g=Array(256),y=Array(256);for(var m=0;m<8;m+=1)g[m]=1<<m;for(var m=8;m<256;m+=1)g[m]=g[m-4]^g[m-5]^g[m-6]^g[m-8];for(var m=0;m<255;m+=1)y[g[m]]=m;var b={};return b.glog=function(o){if(o<1)throw"glog("+o+")";return y[o]},b.gexp=function(o){while(o<0)o+=255;while(o>=256)o-=255;return g[o]},b}();function B(g,y){if(typeof g.length>"u")throw g.length+"/"+y;var m=function(){var o=0;while(o<g.length&&g[o]==0)o+=1;var p=Array(g.length-o+y);for(var a=0;a<g.length-o;a+=1)p[a]=g[a+o];return p}(),b={};return b.getAt=function(o){return m[o]},b.getLength=function(){return m.length},b.multiply=function(o){var p=Array(b.getLength()+o.getLength()-1);for(var a=0;a<b.getLength();a+=1)for(var t=0;t<o.getLength();t+=1)p[a+t]^=_.gexp(_.glog(b.getAt(a))+_.glog(o.getAt(t)));return B(p,0)},b.mod=function(o){if(b.getLength()-o.getLength()<0)return b;var p=_.glog(b.getAt(0))-_.glog(o.getAt(0)),a=Array(b.getLength());for(var t=0;t<b.getLength();t+=1)a[t]=b.getAt(t);for(var t=0;t<o.getLength();t+=1)a[t]^=_.gexp(_.glog(o.getAt(t))+p);return B(a,0).mod(o)},b}var A=function(){var g=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],y=function(o,p){var a={};return a.totalCount=o,a.dataCount=p,a},m={},b=function(o,p){switch(p){case f.L:return g[(o-1)*4+0];case f.M:return g[(o-1)*4+1];case f.Q:return g[(o-1)*4+2];case f.H:return g[(o-1)*4+3];default:return}};return m.getRSBlocks=function(o,p){var a=b(o,p);if(typeof a>"u")throw"bad rs block @ typeNumber:"+o+"/errorCorrectionLevel:"+p;var t=a.length/3,v=[];for(var u=0;u<t;u+=1){var h=a[u*3+0],M=a[u*3+1],k=a[u*3+2];for(var I=0;I<h;I+=1)v.push(y(M,k))}return v},m}(),S=function(){var g=[],y=0,m={};return m.getBuffer=function(){return g},m.getAt=function(b){var o=Math.floor(b/8);return(g[o]>>>7-b%8&1)==1},m.put=function(b,o){for(var p=0;p<o;p+=1)m.putBit((b>>>o-p-1&1)==1)},m.getLengthInBits=function(){return y},m.putBit=function(b){var o=Math.floor(y/8);if(g.length<=o)g.push(0);if(b)g[o]|=128>>>y%8;y+=1},m},D=function(g){var y=s.MODE_NUMBER,m=g,b={};b.getMode=function(){return y},b.getLength=function(a){return m.length},b.write=function(a){var t=m,v=0;while(v+2<t.length)a.put(o(t.substring(v,v+3)),10),v+=3;if(v<t.length){if(t.length-v==1)a.put(o(t.substring(v,v+1)),4);else if(t.length-v==2)a.put(o(t.substring(v,v+2)),7)}};var o=function(a){var t=0;for(var v=0;v<a.length;v+=1)t=t*10+p(a.charAt(v));return t},p=function(a){if("0"<=a&&a<="9")return a.charCodeAt(0)-48;throw"illegal char :"+a};return b},O=function(g){var y=s.MODE_ALPHA_NUM,m=g,b={};b.getMode=function(){return y},b.getLength=function(p){return m.length},b.write=function(p){var a=m,t=0;while(t+1<a.length)p.put(o(a.charAt(t))*45+o(a.charAt(t+1)),11),t+=2;if(t<a.length)p.put(o(a.charAt(t)),6)};var o=function(p){if("0"<=p&&p<="9")return p.charCodeAt(0)-48;else if("A"<=p&&p<="Z")return p.charCodeAt(0)-65+10;else switch(p){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+p}};return b},_e=function(g){var y=s.MODE_8BIT_BYTE,m=g,b=r.stringToBytes(g),o={};return o.getMode=function(){return y},o.getLength=function(p){return b.length},o.write=function(p){for(var a=0;a<b.length;a+=1)p.put(b[a],8)},o},ae=function(g){var y=s.MODE_KANJI,m=g,b=r.stringToBytesFuncs.SJIS;if(!b)throw"sjis not supported.";(function(a,t){var v=b(a);if(v.length!=2||(v[0]<<8|v[1])!=t)throw"sjis not supported."})("友",38726);var o=b(g),p={};return p.getMode=function(){return y},p.getLength=function(a){return~~(o.length/2)},p.write=function(a){var t=o,v=0;while(v+1<t.length){var u=(255&t[v])<<8|255&t[v+1];if(33088<=u&&u<=40956)u-=33088;else if(57408<=u&&u<=60351)u-=49472;else throw"illegal char at "+(v+1)+"/"+u;u=(u>>>8&255)*192+(u&255),a.put(u,13),v+=2}if(v<t.length)throw"illegal char at "+(v+1)},p},ne=function(){var g=[],y={};return y.writeByte=function(m){g.push(m&255)},y.writeShort=function(m){y.writeByte(m),y.writeByte(m>>>8)},y.writeBytes=function(m,b,o){b=b||0,o=o||m.length;for(var p=0;p<o;p+=1)y.writeByte(m[p+b])},y.writeString=function(m){for(var b=0;b<m.length;b+=1)y.writeByte(m.charCodeAt(b))},y.toByteArray=function(){return g},y.toString=function(){var m="";m+="[";for(var b=0;b<g.length;b+=1){if(b>0)m+=",";m+=g[b]}return m+="]",m},y},Z=function(){var g=0,y=0,m=0,b="",o={},p=function(t){b+=String.fromCharCode(a(t&63))},a=function(t){if(t<0);else if(t<26)return 65+t;else if(t<52)return 97+(t-26);else if(t<62)return 48+(t-52);else if(t==62)return 43;else if(t==63)return 47;throw"n:"+t};return o.writeByte=function(t){g=g<<8|t&255,y+=8,m+=1;while(y>=6)p(g>>>y-6),y-=6},o.flush=function(){if(y>0)p(g<<6-y),g=0,y=0;if(m%3!=0){var t=3-m%3;for(var v=0;v<t;v+=1)b+="="}},o.toString=function(){return b},o},ce=function(g){var y=g,m=0,b=0,o=0,p={};p.read=function(){while(o<8){if(m>=y.length){if(o==0)return-1;throw"unexpected end of file./"+o}var t=y.charAt(m);if(m+=1,t=="=")return o=0,-1;else if(t.match(/^\s$/))continue;b=b<<6|a(t.charCodeAt(0)),o+=6}var v=b>>>o-8&255;return o-=8,v};var a=function(t){if(65<=t&&t<=90)return t-65;else if(97<=t&&t<=122)return t-97+26;else if(48<=t&&t<=57)return t-48+52;else if(t==43)return 62;else if(t==47)return 63;else throw"c:"+t};return p},fe=function(g,y){var m=g,b=y,o=Array(g*y),p={};p.setPixel=function(u,h,M){o[h*m+u]=M},p.write=function(u){u.writeString("GIF87a"),u.writeShort(m),u.writeShort(b),u.writeByte(128),u.writeByte(0),u.writeByte(0),u.writeByte(0),u.writeByte(0),u.writeByte(0),u.writeByte(255),u.writeByte(255),u.writeByte(255),u.writeString(","),u.writeShort(0),u.writeShort(0),u.writeShort(m),u.writeShort(b),u.writeByte(0);var h=2,M=t(h);u.writeByte(h);var k=0;while(M.length-k>255)u.writeByte(255),u.writeBytes(M,k,255),k+=255;u.writeByte(M.length-k),u.writeBytes(M,k,M.length-k),u.writeByte(0),u.writeString(";")};var a=function(u){var h=u,M=0,k=0,I={};return I.write=function(j,U){if(j>>>U!=0)throw"length over";while(M+U>=8)h.writeByte(255&(j<<M|k)),U-=8-M,j>>>=8-M,k=0,M=0;k=j<<M|k,M=M+U},I.flush=function(){if(M>0)h.writeByte(k)},I},t=function(u){var h=1<<u,M=(1<<u)+1,k=u+1,I=v();for(var j=0;j<h;j+=1)I.add(String.fromCharCode(j));I.add(String.fromCharCode(h)),I.add(String.fromCharCode(M));var U=ne(),Y=a(U);Y.write(h,k);var V=0,X=String.fromCharCode(o[V]);V+=1;while(V<o.length){var se=String.fromCharCode(o[V]);if(V+=1,I.contains(X+se))X=X+se;else{if(Y.write(I.indexOf(X),k),I.size()<4095){if(I.size()==1<<k)k+=1;I.add(X+se)}X=se}}return Y.write(I.indexOf(X),k),Y.write(M,k),Y.flush(),U.toByteArray()},v=function(){var u={},h=0,M={};return M.add=function(k){if(M.contains(k))throw"dup key:"+k;u[k]=h,h+=1},M.size=function(){return h},M.indexOf=function(k){return u[k]},M.contains=function(k){return typeof u[k]<"u"},M};return p},oe=function(g,y,m){var b=fe(g,y);for(var o=0;o<y;o+=1)for(var p=0;p<g;p+=1)b.setPixel(p,o,m(p,o));var a=ne();b.write(a);var t=Z(),v=a.toByteArray();for(var u=0;u<v.length;u+=1)t.writeByte(v[u]);return t.flush(),"data:image/gif;base64,"+t};return r}();(function(){Le.stringToBytesFuncs["UTF-8"]=function(r){function s(f){var x=[];for(var e=0;e<f.length;e++){var _=f.charCodeAt(e);if(_<128)x.push(_);else if(_<2048)x.push(192|_>>6,128|_&63);else if(_<55296||_>=57344)x.push(224|_>>12,128|_>>6&63,128|_&63);else e++,_=65536+((_&1023)<<10|f.charCodeAt(e)&1023),x.push(240|_>>18,128|_>>12&63,128|_>>6&63,128|_&63)}return x}return s(r)}})();(function(r){if(typeof define==="function"&&define.amd)define([],r);else if(typeof Re==="object")je.exports=r()})(function(){return Le})});var qe=st(Ne(),1),Te="https://ybnukaluljsetmprjfbu.supabase.co",We="sb_publishable_3usc8g6S3a8NaOTNxbQQbg_DvSamL0B",Ae="madout2-loyalty-session-v1",Oe="cchorientelol@gmail.com",G=ct(),H=null,ye=[],le=[],ge=[],z=null,L=null,F=!1,ee=document.getElementById("root");function q(r){let s=String(r).trim();if(!/^-?\d+(\.\d+)?$/.test(s))return s;let f=s.startsWith("-");if(f)s=s.slice(1);let[x,e=""]=s.split("."),_=e.replace(/0+$/,""),B=x.replace(/^0+(?=\d)/,""),A=_?`${B}.${_}`:B;return f&&A!=="0"?`-${A}`:A}function lt(r){let s=/^(\d+)(?:\.(\d+))?$/.exec(r.trim());if(!s)return null;let f=s[2]??"",x=BigInt(s[1]+f)*5n,e=f.length+2,_=x.toString().padStart(e+1,"0"),B=_.slice(0,_.length-e)||"0",A=e?_.slice(_.length-e):"";return q(A?`${B}.${A}`:B)}function He(r){return/^\d+(\.\d{1,2})?$/.test(r.trim())&&Number(r)>0}function W(r){return String(r??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;")}function Ce(r){return new Date(r).toLocaleString("es-MX",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})}function Se(){return location.origin+location.pathname}function ut(r){return`${Se()}#/tarjeta/${r}`}function Je(r){return r.trim().toUpperCase().replace(/[\s-]+/g,"")}async function dt(r){let s=Je(r),f=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return`p-${[...new Uint8Array(f)].map((e)=>e.toString(16).padStart(2,"0")).join("").slice(0,40)}@jugadores.madout2loyalty.example.com`}function ct(){try{let r=localStorage.getItem(Ae);return r?JSON.parse(r):null}catch{return null}}function re(r){if(G=r,r)localStorage.setItem(Ae,JSON.stringify(r));else localStorage.removeItem(Ae)}class he extends Error{status;constructor(r,s){super(s);this.status=r}}async function te(r,s={},f=!0){let x=new Headers(s.headers);if(x.set("apikey",We),x.set("Content-Type","application/json"),f&&G)x.set("Authorization",`Bearer ${G.accessToken}`);let e=await fetch(`${Te}${r}`,{...s,headers:x});if(e.status===401&&f&&G){if(await ft())x.set("Authorization",`Bearer ${G.accessToken}`),e=await fetch(`${Te}${r}`,{...s,headers:x})}let _=await e.text(),B=null;try{B=_?JSON.parse(_):null}catch{B=_}if(!e.ok){let A=B;throw new he(e.status,A?.message||A?.msg||A?.error_description||`Error ${e.status}`)}return B}async function ft(){if(!G)return!1;try{let r=await fetch(`${Te}/auth/v1/token?grant_type=refresh_token`,{method:"POST",headers:{apikey:We,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:G.refreshToken})});if(!r.ok)return re(null),!1;let s=await r.json();return re({accessToken:s.access_token,refreshToken:s.refresh_token,expiresAt:s.expires_at,userId:s.user.id}),!0}catch{return!1}}async function Ue(r,s,f){let x=await te("/auth/v1/signup",{method:"POST",body:JSON.stringify({email:r,password:s,data:f})},!1);if(x.access_token&&x.refresh_token&&x.user){re({accessToken:x.access_token,refreshToken:x.refresh_token,expiresAt:x.expires_at??Math.floor(Date.now()/1000)+3600,userId:x.user.id});return}if(x.user&&(!x.user.identities||x.user.identities.length===0))throw new he(422,"already_registered");await Ee(r,s)}async function Ee(r,s){let f=await te("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email:r,password:s})},!1);if(!f.access_token||!f.refresh_token||!f.user)throw new he(400,"invalid_credentials");re({accessToken:f.access_token,refreshToken:f.refresh_token,expiresAt:f.expires_at??Math.floor(Date.now()/1000)+3600,userId:f.user.id})}async function gt(){try{await te("/auth/v1/logout",{method:"POST",body:"{}"})}catch{}re(null),H=null,ye=[],le=[],ge=[],L=null}async function we(r,s,f,x,e){try{return await te(`/rest/v1/${r}?select=${s}&${x}`)}catch(_){if(!(_ instanceof he)||_.status!==400)throw _;let B=await te(`/rest/v1/${r}?select=${f}&${x}`);for(let A of B){let S=A;for(let D of e)if(typeof S[D]==="number")S[D]=String(S[D])}return B}}var Ge="id,role,username,player_id,points_balance:points_balance::text,public_token,active,created_at",Qe="id,role,username,player_id,points_balance,public_token,active,created_at";async function pt(){if(!G)return null;return(await we("profiles",Ge,Qe,`id=eq.${G.userId}&limit=1`,["points_balance"]))[0]??null}async function vt(){if(!G)return[];return await we("point_movements","id,kind,delta:delta::text,balance_after:balance_after::text,note,created_at","id,kind,delta,balance_after,note,created_at",`player_profile_id=eq.${G.userId}&order=created_at.desc&limit=100`,["delta","balance_after"])}async function ht(){let[r,s]=await Promise.all([we("profiles",Ge,Qe,"order=created_at.desc&limit=500",["points_balance"]),we("sales","id,player_profile_id,amount_usd:amount_usd::text,points_earned:points_earned::text,note,created_at","id,player_profile_id,amount_usd,points_earned,note,created_at","order=created_at.desc&limit=100",["amount_usd","points_earned"])]);le=r,ge=s}async function de(r,s,f=!0){return await te(`/rest/v1/rpc/${r}`,{method:"POST",body:JSON.stringify(s)},f)}async function pe(){if(H=await pt(),ye=H?await vt():[],H?.role==="admin")await ht()}function Ke(r,s){r.width=1200,r.height=675;let e=r.getContext("2d"),_=e.createLinearGradient(0,0,0,675);_.addColorStop(0,"#070b24"),_.addColorStop(0.55,"#141038"),_.addColorStop(1,"#2a0a3a"),e.fillStyle=_,e.fillRect(0,0,1200,675),e.fillStyle="rgba(255,255,255,0.8)";let B=42,A=()=>(B=(B*1103515245+12345)%2147483648,B/2147483648);for(let g=0;g<140;g++){let y=A()*1200,m=A()*675*0.45,b=A()*1.8+0.4;e.globalAlpha=0.25+A()*0.75,e.beginPath(),e.arc(y,m,b,0,Math.PI*2),e.fill()}e.globalAlpha=1;let S=e.createRadialGradient(1010,120,10,1010,120,130);S.addColorStop(0,"rgba(255,45,149,0.85)"),S.addColorStop(0.45,"rgba(255,45,149,0.35)"),S.addColorStop(1,"rgba(255,45,149,0)"),e.fillStyle=S,e.fillRect(850,0,350,300),e.fillStyle="#ffd7ec",e.beginPath(),e.arc(1010,120,52,0,Math.PI*2),e.fill(),e.fillStyle="rgba(20,16,56,0.85)";for(let g=0;g<4;g++)e.fillRect(950,128+g*14,130,5);let D=(g,y,m,b)=>{B=b;let o=-20;while(o<1220){let p=46+A()*84,a=130+A()*240;e.fillStyle=y,e.fillRect(o,g-a,p,a),e.fillStyle=m;for(let t=g-a+14;t<g-16;t+=22)for(let v=o+8;v<o+p-10;v+=18)if(A()>0.45)e.globalAlpha=0.35+A()*0.65,e.fillRect(v,t,8,11);e.globalAlpha=1,o+=p+6+A()*18}};D(560,"#101736","#67e8f9",7),D(585,"#0a0f2b","#f0abfc",99);let O=e.createLinearGradient(0,540,0,675);O.addColorStop(0,"#0b0f26"),O.addColorStop(1,"#05060f"),e.fillStyle=O,e.fillRect(0,545,1200,130),e.strokeStyle="#22d3ee",e.lineWidth=4,e.shadowColor="#22d3ee",e.shadowBlur=16,e.beginPath(),e.moveTo(0,548),e.lineTo(1200,548),e.stroke(),e.strokeStyle="#ff2d95",e.shadowColor="#ff2d95",e.beginPath(),e.moveTo(0,669),e.lineTo(1200,669),e.stroke(),e.shadowBlur=0,e.fillStyle="rgba(250,204,21,0.9)";for(let g=30;g<1200;g+=130)e.fillRect(g,612,64,7);e.save(),e.translate(120,468),e.fillStyle="rgba(34,211,238,0.35)",e.beginPath(),e.ellipse(240,128,260,20,0,0,Math.PI*2),e.fill(),e.fillStyle="#05070f",e.beginPath(),e.moveTo(0,108),e.quadraticCurveTo(10,78,70,70),e.quadraticCurveTo(150,62,205,34),e.quadraticCurveTo(255,8,330,16),e.quadraticCurveTo(405,24,455,58),e.quadraticCurveTo(500,72,505,96),e.quadraticCurveTo(506,112,488,114),e.lineTo(452,116),e.arc(408,116,42,0,Math.PI,!0),e.lineTo(150,116),e.arc(104,116,42,0,Math.PI,!0),e.lineTo(16,114),e.quadraticCurveTo(0,114,0,108),e.closePath(),e.fill(),e.strokeStyle="#22d3ee",e.lineWidth=3,e.shadowColor="#22d3ee",e.shadowBlur=12,e.stroke(),e.shadowBlur=0,e.fillStyle="rgba(103,232,249,0.75)",e.beginPath(),e.moveTo(222,40),e.quadraticCurveTo(262,20,322,26),e.quadraticCurveTo(368,32,404,56),e.lineTo(238,58),e.closePath(),e.fill();for(let g of[104,408])e.fillStyle="#0b0f26",e.beginPath(),e.arc(g,116,40,0,Math.PI*2),e.fill(),e.strokeStyle="#ff2d95",e.lineWidth=5,e.shadowColor="#ff2d95",e.shadowBlur=14,e.beginPath(),e.arc(g,116,30,0,Math.PI*2),e.stroke(),e.shadowBlur=0,e.fillStyle="#e2e8f0",e.beginPath(),e.arc(g,116,9,0,Math.PI*2),e.fill();e.fillStyle="#fef08a",e.shadowColor="#facc15",e.shadowBlur=22,e.beginPath(),e.ellipse(492,88,14,7,0,0,Math.PI*2),e.fill(),e.fillStyle="#ff2d95",e.shadowColor="#ff2d95",e.fillRect(2,84,22,8),e.shadowBlur=0,e.restore(),e.strokeStyle="rgba(34,211,238,0.9)",e.lineWidth=5,e.shadowColor="#22d3ee",e.shadowBlur=18,e.strokeRect(14,14,1172,647),e.shadowBlur=0,e.textBaseline="alphabetic",e.fillStyle="#67e8f9",e.font="800 34px 'Segoe UI', system-ui, sans-serif",e.shadowColor="#22d3ee",e.shadowBlur=14,e.fillText("MADOUT2 · BIG CITY ONLINE",56,84),e.shadowBlur=0,e.fillStyle="#f0abfc",e.font="700 25px 'Segoe UI', system-ui, sans-serif",e.fillText("TARJETA DE LEALTAD",58,122);let _e=s.username||"Jugador";e.fillStyle="#ffffff",e.font="900 64px 'Segoe UI', system-ui, sans-serif",e.shadowColor="rgba(255,45,149,0.9)",e.shadowBlur=18,e.fillText(_e.slice(0,24),56,212,700),e.shadowBlur=0,e.fillStyle="#cbd5e1",e.font="600 30px 'Segoe UI', system-ui, sans-serif",e.fillText(`ID de jugador: ${s.player_id??"—"}`,58,262),e.fillStyle="#94a3b8",e.font="700 24px 'Segoe UI', system-ui, sans-serif",e.fillText("SALDO DE PUNTOS",58,330),e.fillStyle="#facc15",e.font="900 92px 'Segoe UI', system-ui, sans-serif",e.shadowColor="rgba(250,204,21,0.85)",e.shadowBlur=22,e.fillText(q(s.points_balance),54,424,640),e.shadowBlur=0,e.fillStyle="#e2e8f0",e.font="600 24px 'Segoe UI', system-ui, sans-serif",e.fillText("puntos · 5% de cada compra",58,462);let ae=qe.default(0,"M");ae.addData(s.public_url),ae.make();let ne=ae.getModuleCount(),Z=252,ce=1200-Z-64,fe=168;e.fillStyle="#ffffff",e.shadowColor="rgba(34,211,238,0.8)",e.shadowBlur=24,e.beginPath(),e.roundRect(ce-18,fe-18,Z+36,Z+36,22),e.fill(),e.shadowBlur=0;let oe=Z/ne;e.fillStyle="#0b0f26";for(let g=0;g<ne;g++)for(let y=0;y<ne;y++)if(ae.isDark(g,y))e.fillRect(ce+y*oe,fe+g*oe,Math.ceil(oe),Math.ceil(oe));e.fillStyle="#e2e8f0",e.font="600 21px 'Segoe UI', system-ui, sans-serif",e.textAlign="center",e.fillText("Escanea para ver tu saldo",ce+Z/2,fe+Z+58),e.textAlign="left"}async function mt(r){let s=document.createElement("canvas");Ke(s,r);let f=await new Promise((x,e)=>s.toBlob((_)=>_?x(_):e(Error("canvas")),"image/png"));return{blob:f,url:URL.createObjectURL(f)}}function R(r,s=!1){let f=document.getElementById("toast");if(!f)return;f.textContent=r,f.className=`toast show${s?" error":""}`,window.setTimeout(()=>{f.className="toast"},5200)}function Me(){return`
+  <header class="hero">
+    <div class="hero-badge">\uD83C\uDFD9️\uD83D\uDE97</div>
+    <h1>MADOUT2 <span>LOYALTY</span></h1>
+    <p>BigCityOnline · Gana el <strong>5%</strong> de cada compra en puntos</p>
+  </header>`}function bt(r,s){let f=r==="admin";return`
+  ${Me()}
+  <main class="card">
+    <div class="tabs" role="tablist">
+      <button data-action="tab" data-tab="login" class="${s==="login"?"active":""}">Entrar</button>
+      <button data-action="tab" data-tab="register" class="${s==="register"?"active":""}">Crear cuenta</button>
+    </div>
+    ${f?`<p class="notice">\uD83D\uDD10 Acceso del administrador. Entra o regístrate con tu correo <strong>${Oe}</strong>.</p>`:""}
+    <form id="auth-form" data-mode="${r}" data-tab="${s}">
+      ${s==="register"?`
+      <label>Nombre de usuario en el juego
+        <input name="username" required minlength="2" maxlength="40" autocomplete="nickname"
+               placeholder="Ej. PilotoNocturno07" />
+      </label>`:""}
+      ${f?`
+      <label>Correo del administrador
+        <input name="email" type="email" required autocomplete="email" placeholder="${Oe}" />
+      </label>`:`
+      <label>ID de jugador
+        <input name="player_id" required maxlength="32" autocomplete="username"
+               placeholder="Tu ID exacto dentro del juego" />
+      </label>`}
+      <label>${s==="register"?"Crea tu contraseña":"Contraseña"}
+        <input name="password" type="password" required minlength="6"
+               autocomplete="${s==="register"?"new-password":"current-password"}"
+               placeholder="Mínimo 6 caracteres" />
+      </label>
+      ${s==="register"?`
+      <label>Repite tu contraseña
+        <input name="password2" type="password" required minlength="6" autocomplete="new-password" />
+      </label>
+      ${f?"":'<p class="hint">Solo necesitas tu nombre de usuario y tu ID de jugador. No te pedimos WhatsApp ni correo. Guarda bien tu contraseña: con tu ID y tu contraseña entras a ver tus puntos.</p>'}`:""}
+      <button class="primary" type="submit" ${F?"disabled":""}>
+        ${F?"Conectando…":s==="register"?"\uD83C\uDFAE Crear mi cuenta":"\uD83C\uDFC1 Entrar"}
+      </button>
+    </form>
+    ${f&&s==="login"?'<button class="link" data-action="recover">Olvidé mi contraseña (enviar correo)</button>':""}
+    <button class="link" data-action="toggle-mode">
+      ${f?"← Soy jugador, entrar con mi ID":"Soy el administrador →"}
+    </button>
+  </main>
+  <p class="foot">Tus puntos se acreditan con el 5% exacto de cada compra, sin redondeos.</p>`}function yt(r){let s=!r.delta.startsWith("-");return`
+  <li class="row">
+    <div>
+      <strong>${r.kind==="sale"?"\uD83D\uDED2 Compra":"\uD83D\uDEE0️ Ajuste"}</strong>
+      ${r.note?`<span class="muted"> · ${W(r.note)}</span>`:""}
+      <div class="muted small">${Ce(r.created_at)}</div>
+    </div>
+    <div class="amount ${s?"pos":"neg"}">
+      ${s?"+":""}${q(r.delta)} pts
+      <div class="muted small">saldo ${q(r.balance_after)}</div>
+    </div>
+  </li>`}function wt(r){if(!H)return'<main class="card"><p>Cargando tu perfil…</p></main>';let s=H.role==="admin",f="";if(r==="historial")f=`
+    <section class="card">
+      <h2>\uD83D\uDCDC Historial de puntos</h2>
+      ${ye.length?`<ul class="list">${ye.map(yt).join("")}</ul>`:'<p class="muted">Todavía no tienes movimientos. Cuando hagas una compra, aquí verás tus puntos acreditados.</p>'}
+    </section>`;else if(r==="cuenta")f=`
+    <section class="card">
+      <h2>\uD83D\uDC64 Mi cuenta</h2>
+      <p><span class="muted">ID de jugador:</span> <strong>${W(H.player_id??"—")}</strong></p>
+      <p><span class="muted">Rol:</span> <strong>${s?"Administrador":"Jugador"}</strong></p>
+      <form id="username-form">
+        <label>Nombre de usuario en el juego
+          <input name="username" required minlength="2" maxlength="40" value="${W(H.username)}" />
+        </label>
+        <p class="hint">Puedes cambiar tu nombre cuando quieras: tu ID y tus puntos no se pierden.</p>
+        <button class="primary" type="submit" ${F?"disabled":""}>Guardar nombre</button>
+      </form>
+      <form id="password-form">
+        <label>Nueva contraseña
+          <input name="password" type="password" required minlength="6" autocomplete="new-password" />
+        </label>
+        <button class="secondary" type="submit" ${F?"disabled":""}>Cambiar contraseña</button>
+      </form>
+      <button class="danger" data-action="logout">Cerrar sesión</button>
+    </section>`;else if(r==="admin"&&s)f=_t();else f=`
+    <section class="card balance-card">
+      <p class="muted">Hola, <strong>${W(H.username||"jugador")}</strong> \uD83D\uDC4B</p>
+      <div class="balance">${q(H.points_balance)}<span> puntos</span></div>
+      <p class="muted">ID de jugador: <strong>${W(H.player_id??"—")}</strong></p>
+      <div id="card-preview" class="card-preview">
+        ${L?`<img alt="Tu tarjeta de lealtad" src="${L.url}" />`:'<p class="muted">Genera tu tarjeta gamer con tu saldo y tu código QR.</p>'}
+      </div>
+      <div class="actions">
+        <button class="primary" data-action="generate-card" ${F?"disabled":""}>\uD83C\uDFB4 Generar mi tarjeta</button>
+        <button class="secondary" data-action="download-card" ${L?"":"disabled"}>⬇️ Descargar imagen</button>
+        <button class="secondary" data-action="share-card" ${L?"":"disabled"}>\uD83D\uDCF2 Compartir</button>
+      </div>
+      <p class="hint">El QR de tu tarjeta abre tu perfil público de solo lectura con tu saldo actualizado. Compártela por WhatsApp o donde quieras con el botón Compartir.</p>
+    </section>`;return`
+  ${Me()}
+  <main>${f}</main>
+  <nav class="bottom-nav">
+    <button data-action="nav" data-tab="tarjeta" class="${r==="tarjeta"?"active":""}">\uD83C\uDFB4<span>Tarjeta</span></button>
+    <button data-action="nav" data-tab="historial" class="${r==="historial"?"active":""}">\uD83D\uDCDC<span>Historial</span></button>
+    ${s?`<button data-action="nav" data-tab="admin" class="${r==="admin"?"active":""}">\uD83D\uDEE0️<span>Admin</span></button>`:""}
+    <button data-action="nav" data-tab="cuenta" class="${r==="cuenta"?"active":""}">\uD83D\uDC64<span>Cuenta</span></button>
+  </nav>`}function _t(){let r=le.find((f)=>f.id===z)??null,s=(f)=>{let x=le.find((e)=>e.id===f);return x?`${x.username||"Sin nombre"} (${x.player_id??"admin"})`:f};return`
+  <section class="card">
+    <h2>\uD83D\uDEE0️ Panel del administrador</h2>
+    <p class="muted">${le.length} cuentas registradas · ${ge.length} ventas recientes</p>
+    <label>Buscar jugador por nombre o ID
+      <input id="player-search" type="search" placeholder="Escribe para filtrar…" autocomplete="off" />
+    </label>
+    <ul class="list" id="player-list">
+      ${le.map((f)=>`
+      <li class="row selectable ${f.id===z?"selected":""}" data-action="select-player" data-id="${f.id}">
+        <div>
+          <strong>${W(f.username||"Sin nombre")}</strong>
+          ${f.role==="admin"?'<span class="badge">ADMIN</span>':""}
+          <div class="muted small">ID: ${W(f.player_id??"—")} · desde ${Ce(f.created_at)}</div>
+        </div>
+        <div class="amount pos">${q(f.points_balance)} pts</div>
+      </li>`).join("")}
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>\uD83D\uDED2 Registrar venta</h2>
+    ${r?`
+    <p>Jugador: <strong>${W(r.username)}</strong> · ID ${W(r.player_id??"—")}
+       · saldo <strong>${q(r.points_balance)} pts</strong></p>
+    <form id="sale-form">
+      <label>Monto de la venta en USD
+        <input name="amount" inputmode="decimal" required placeholder="Ej. 13.50" autocomplete="off" />
+      </label>
+      <p class="hint" id="sale-preview">Se acreditará el 5% exacto en puntos, sin redondeos.</p>
+      <label>Nota (opcional)
+        <input name="note" maxlength="500" placeholder="Ej. Pack de autos" />
+      </label>
+      <button class="primary" type="submit" ${F?"disabled":""}>✅ Registrar venta y acreditar puntos</button>
+    </form>
+    <div class="actions">
+      <button class="secondary" data-action="generate-card-player" ${F?"disabled":""}>\uD83C\uDFB4 Generar su tarjeta</button>
+      <button class="secondary" data-action="download-card" ${L?"":"disabled"}>⬇️ Descargar imagen</button>
+      <button class="secondary" data-action="share-card" ${L?"":"disabled"}>\uD83D\uDCF2 Compartir</button>
+    </div>
+    <div id="card-preview" class="card-preview">
+      ${L?`<img alt="Tarjeta del jugador" src="${L.url}" />`:""}
+    </div>
+    <form id="adjust-form">
+      <label>Ajuste manual de puntos (usa negativo para restar)
+        <input name="delta" inputmode="decimal" required placeholder="Ej. 2.5 o -1.25" autocomplete="off" />
+      </label>
+      <label>Motivo del ajuste
+        <input name="note" maxlength="500" required placeholder="Ej. Corrección de venta" />
+      </label>
+      <button class="secondary" type="submit" ${F?"disabled":""}>Aplicar ajuste</button>
+    </form>`:'<p class="muted">Toca un jugador de la lista para registrarle una venta o generar su tarjeta.</p>'}
+  </section>
+
+  <section class="card">
+    <h2>\uD83E\uDDFE Ventas recientes</h2>
+    ${ge.length?`<ul class="list">${ge.map((f)=>`
+      <li class="row">
+        <div>
+          <strong>${W(s(f.player_profile_id))}</strong>
+          ${f.note?`<span class="muted"> · ${W(f.note)}</span>`:""}
+          <div class="muted small">${Ce(f.created_at)}</div>
+        </div>
+        <div class="amount">$${q(f.amount_usd)} USD
+          <div class="pos small">+${q(f.points_earned)} pts</div>
+        </div>
+      </li>`).join("")}</ul>`:'<p class="muted">Todavía no hay ventas registradas.</p>'}
+  </section>`}function be(r,s){return`
+  ${Me()}
+  <main class="card balance-card">
+    ${s?`<p class="notice error-box">${W(s)}</p>`:r?`
+      <p class="muted">Tarjeta de lealtad de</p>
+      <h2 class="public-name">${W(r.username||"Jugador")}</h2>
+      <p class="muted">ID de jugador: <strong>${W(r.player_id??"—")}</strong></p>
+      <div class="balance">${q(r.points_balance)}<span> puntos</span></div>
+      <div id="card-preview" class="card-preview"></div>
+      <p class="hint">Saldo en vivo: si el jugador compra más, esta página mostrará sus puntos actualizados.</p>`:'<p class="muted">Cargando tarjeta…</p>'}
+    <a class="primary as-button" href="#/">\uD83C\uDFAE Entrar a mi cuenta</a>
+  </main>`}var Be="player",Ye="login",ve="tarjeta";function J(){if(location.hash.startsWith("#/tarjeta/"))return;ee.innerHTML=G&&H?wt(ve):bt(Be,Ye),Ct()}async function xt(r){ee.innerHTML=be(null,null);try{let s=await de("get_public_card",{p_token:r},!1);if(!s){ee.innerHTML=be(null,"Esta tarjeta no existe o fue desactivada.");return}let f={...s,public_url:ut(r)};ee.innerHTML=be(f,null);let x=document.getElementById("card-preview");if(x){let e=document.createElement("canvas");Ke(e,f),e.className="card-canvas",x.appendChild(e)}}catch{ee.innerHTML=be(null,"No se pudo cargar la tarjeta. Revisa tu conexión e inténtalo de nuevo.")}}async function Ve(){let r=/^#\/tarjeta\/([0-9a-f-]{36})$/i.exec(location.hash);if(r){await xt(r[1]);return}J()}function ue(r){F=r,J()}async function Tt(r){let s=new FormData(r),f=r.dataset.mode,x=r.dataset.tab,e=String(s.get("password")??"");try{if(ue(!0),x==="register"&&e!==String(s.get("password2")??""))throw Error("Las contraseñas no coinciden.");if(f==="admin"){let _=String(s.get("email")??"").trim().toLowerCase();if(x==="register")await Ue(_,e,{account_type:"admin",username:String(s.get("username")??"").trim()});else await Ee(_,e)}else{let _=String(s.get("player_id")??"").trim();if(!Je(_))throw Error("Escribe tu ID de jugador.");let B=await dt(_);if(x==="register")await Ue(B,e,{account_type:"player",username:String(s.get("username")??"").trim(),player_id:_});else await Ee(B,e)}if(await pe(),!H)throw Error("Tu cuenta se creó pero el perfil no cargó. Cierra y vuelve a entrar.");ve=H.role==="admin"?"admin":"tarjeta",R(x==="register"?"\uD83C\uDF89 ¡Cuenta creada! Bienvenido a la ciudad.":"\uD83C\uDFC1 ¡Bienvenido de vuelta!")}catch(_){re(null),H=null;let B=_ instanceof Error?_.message:"Algo salió mal.";if(B==="already_registered")R(f==="admin"?"Ese correo ya tiene cuenta. Entra con tu contraseña.":"Ese ID de jugador ya está registrado. Entra con tu contraseña.",!0);else if(/invalid login credentials/i.test(B)||B==="invalid_credentials")R(f==="admin"?"Correo o contraseña incorrectos.":"ID de jugador o contraseña incorrectos. Revisa que el ID sea exacto.",!0);else if(/password/i.test(B))R("La contraseña debe tener al menos 6 caracteres.",!0);else R(B,!0)}finally{F=!1,J()}}async function Fe(r){try{ue(!0);let s=await de("request_card",{p_player_profile_id:r,p_public_base_url:Se()}),f=await mt(s);if(L)URL.revokeObjectURL(L.url);if(L={data:s,...f},s.event_id)de("complete_card_event",{p_event_id:s.event_id,p_image_url:null}).catch(()=>{});R("\uD83C\uDFB4 Tarjeta generada con tu saldo y tu QR.")}catch(s){R(s instanceof Error?s.message:"No se pudo generar la tarjeta.",!0)}finally{F=!1,J()}}function Xe(){if(!L)return;let r=document.createElement("a");r.href=L.url,r.download=`tarjeta-madout2-${L.data.player_id??"jugador"}.png`,r.click()}async function At(){if(!L)return;let r=new File([L.blob],"tarjeta-madout2.png",{type:"image/png"}),s=`\uD83C\uDFD9️\uD83D\uDE97 Mi tarjeta de lealtad MadOut2 BigCityOnline: ${q(L.data.points_balance)} puntos. Ver saldo: ${L.data.public_url}`;try{if(navigator.canShare?.({files:[r]}))await navigator.share({files:[r],title:"Tarjeta MadOut2 Loyalty",text:s});else if(navigator.share)await navigator.share({title:"Tarjeta MadOut2 Loyalty",text:s,url:L.data.public_url});else Xe(),R("Tu navegador no permite compartir directo: descargué la imagen para que la envíes por WhatsApp.")}catch{}}function Ct(){ee.querySelectorAll("[data-action]").forEach((A)=>{A.addEventListener("click",async()=>{let S=A.dataset.action;if(S==="tab")Ye=A.dataset.tab,J();if(S==="toggle-mode")Be=Be==="admin"?"player":"admin",J();if(S==="nav")ve=A.dataset.tab??"tarjeta",J();if(S==="logout")await gt(),ve="tarjeta",J();if(S==="generate-card")await Fe(null);if(S==="generate-card-player")await Fe(z);if(S==="download-card")Xe();if(S==="share-card")await At();if(S==="select-player")z=A.dataset.id??null,L=null,J();if(S==="recover"){let D=(ee.querySelector('input[name="email"]')?.value??"").trim();if(!D){R("Escribe tu correo primero.",!0);return}try{await te("/auth/v1/recover",{method:"POST",body:JSON.stringify({email:D,redirect_to:Se()})},!1),R("\uD83D\uDCE7 Si el correo existe, te llegará un enlace para recuperar tu contraseña.")}catch{R("No se pudo enviar el correo. Inténtalo en unos minutos.",!0)}}})});let r=document.getElementById("auth-form");r?.addEventListener("submit",(A)=>{A.preventDefault(),Tt(r)});let s=document.getElementById("username-form");s?.addEventListener("submit",async(A)=>{A.preventDefault();let S=String(new FormData(s).get("username")??"").trim();try{ue(!0),await de("change_username",{p_new_username:S}),await pe(),L=null,R("✅ Nombre de usuario actualizado.")}catch(D){R(D instanceof Error?D.message:"No se pudo cambiar el nombre.",!0)}finally{F=!1,J()}});let f=document.getElementById("password-form");f?.addEventListener("submit",async(A)=>{A.preventDefault();let S=String(new FormData(f).get("password")??"");try{ue(!0),await te("/auth/v1/user",{method:"PUT",body:JSON.stringify({password:S})}),R("\uD83D\uDD10 Contraseña actualizada.")}catch(D){R(D instanceof Error?D.message:"No se pudo cambiar la contraseña.",!0)}finally{F=!1,J()}});let x=document.getElementById("player-search");x?.addEventListener("input",()=>{let A=x.value.trim().toLowerCase();ee.querySelectorAll("#player-list .row").forEach((S)=>{S.style.display=S.textContent?.toLowerCase().includes(A)?"":"none"})});let e=document.getElementById("sale-form"),_=e?.querySelector('input[name="amount"]');_?.addEventListener("input",()=>{let A=document.getElementById("sale-preview");if(!A)return;let S=_.value.trim().replace(",","."),D=He(S)?lt(S):null;A.textContent=D?`\uD83D\uDCB0 Venta $${q(S)} USD → se acreditarán ${D} puntos exactos (5%).`:"Se acreditará el 5% exacto en puntos, sin redondeos."}),e?.addEventListener("submit",async(A)=>{if(A.preventDefault(),!z)return;let S=new FormData(e),D=String(S.get("amount")??"").trim().replace(",",".");if(!He(D)){R("Escribe un monto válido en USD, ej. 13.50",!0);return}try{ue(!0);let O=await de("register_sale",{p_player_profile_id:z,p_amount_usd:D,p_note:String(S.get("note")??"").trim()});await pe(),R(`✅ Venta registrada: +${q(O.points_earned)} pts para ${O.username}. Saldo: ${q(O.points_balance)} pts.`)}catch(O){R(O instanceof Error?O.message:"No se pudo registrar la venta.",!0)}finally{F=!1,J()}});let B=document.getElementById("adjust-form");B?.addEventListener("submit",async(A)=>{if(A.preventDefault(),!z)return;let S=new FormData(B),D=String(S.get("delta")??"").trim().replace(",",".");if(!/^-?\d+(\.\d+)?$/.test(D)||Number(D)===0){R("Escribe un ajuste válido, ej. 2.5 o -1.25",!0);return}try{ue(!0);let O=await de("adjust_points",{p_player_profile_id:z,p_delta:D,p_note:String(S.get("note")??"").trim()});await pe(),R(`\uD83D\uDEE0️ Ajuste aplicado. Nuevo saldo: ${q(O.points_balance)} pts.`)}catch(O){R(O instanceof Error?O.message:"No se pudo aplicar el ajuste.",!0)}finally{F=!1,J()}})}window.addEventListener("hashchange",()=>{Ve()});(async()=>{if(G&&!location.hash.startsWith("#/tarjeta/"))try{await pe();let r=H;if(!r)re(null);else ve=r.role==="admin"?"admin":"tarjeta"}catch{H=null}await Ve()})();
+</script>
+  </body>
+</html>
