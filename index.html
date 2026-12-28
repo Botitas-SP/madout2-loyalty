@@ -1521,6 +1521,7 @@ function Ta(e, a) {
       <button type="button" data-action="auth-method" data-method="email" class="${byEmail ? "active" : ""}">📧 Con correo</button>
     </div>
     ${recoveryError ? `<p class="notice error-box">${j(recoveryError)}</p>` : ""}
+    ${a === "register" && !byEmail ? `<p class="notice">⚠️ <strong>Importante:</strong> solo podrás recuperar tu contraseña si te registras con correo. Si te registras solo con tu ID y olvidas tu contraseña, no podrás recuperarla.</p>` : ""}
     <form id="auth-form" data-method="${byEmail ? "email" : "id"}" data-tab="${a}">
       ${
         a === "register"
@@ -1557,7 +1558,7 @@ function Ta(e, a) {
       ${
         byEmail
           ? `<p class="hint">Tu ID de jugador sigue siendo necesario para identificarte en el juego y acreditarte tus puntos. Con tu correo podrás entrar y recuperar tu contraseña si la olvidas.</p>`
-          : `<p class="hint">Solo necesitas tu nombre de usuario y tu ID de jugador. Guarda bien tu contraseña: con tu ID y tu contraseña entras a ver tus puntos. Si prefieres poder recuperar tu contraseña por correo, regístrate en la opción «Con correo».</p>`
+          : `<p class="hint">Solo necesitas tu nombre de usuario y tu ID de jugador. Guarda bien tu contraseña: con tu ID y tu contraseña entras a ver tus puntos.</p>`
       }`
           : byEmail
             ? `<p class="hint">Entra con el correo con el que te registraste. El administrador también entra por aquí con su correo.</p>`
