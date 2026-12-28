@@ -791,6 +791,9 @@ input[type="file"] { padding: 11px 14px; font-size: 15px; }
 .payment-row .muted { color:#cbd5e1 !important; }
 .payment-row strong { color:#fff !important; font-size:15px; line-height:1.35; }
 .payment-modal .payment-copy { width:auto !important; min-width:96px; margin:0; }
+
+.users-counter{display:inline-block;margin:10px auto 4px;padding:8px 16px;border-radius:999px;border:1px solid rgba(34,211,238,.65);background:rgba(34,211,238,.12);color:#fff;font-weight:900;font-size:15px;text-align:center;}
+.home-card .users-counter{display:block;width:fit-content;}
 </style>
   </head>
   <body>
@@ -1076,6 +1079,7 @@ var I18N = {
   navOptions: ["Opciones", "Options", "Opções", "Опции"],
   navAlerts: ["Avisos", "Alerts", "Avisos", "Уведомления"],
   navHome: ["Inicio", "Home", "Início", "Главная"],
+  registeredUsers: ["👥 {count} jugadores ya registrados", "👥 {count} players already registered", "👥 {count} jogadores já registrados", "👥 Уже зарегистрировано игроков: {count}"],
   homePublicIntro: ["Página solo para jugadores a los que el juego les vende en <strong>USD (dólares)</strong>: aquí consigues las cosas <strong>más baratas que en el juego</strong>.", "A page only for players whom the game charges in <strong>USD (dollars)</strong>: here you get things <strong>cheaper than in the game</strong>.", "Página só para jogadores a quem o jogo vende em <strong>USD (dólares)</strong>: aqui você consegue as coisas <strong>mais baratas que no jogo</strong>.", "Страница только для игроков, которым игра продаёт в <strong>USD (долларах)</strong>: здесь всё <strong>дешевле, чем в игре</strong>."],
   ceoLabel: ["CEO y administrador", "CEO and administrator", "CEO e administrador", "CEO и администратор"],
   homeWelcome: ["Bienvenido a MadOut2 by botitasof", "Welcome to MadOut2 by botitasof", "Bem-vindo ao MadOut2 by botitasof", "Добро пожаловать в MadOut2 by botitasof"],
@@ -2020,7 +2024,7 @@ function Xe() {
     (e.style.display = a > 0 ? "" : "none"));
 }
 async function oe() {
-  await loadPaymentDetails();
+  await Promise.all([loadPaymentDetails(), loadRegisteredUsersCount()]);
   if (((G = await St()), (De = G ? await zt() : []), G)) {
     await applyPendingLocale();
     if (
@@ -2079,6 +2083,23 @@ async function loadPaymentDetails() {
   } catch {
     // Pre-SQL v7: se usan los datos por defecto.
   }
+}
+var registeredUsersCount = null,
+  registeredUsersLoaded = !1;
+async function loadRegisteredUsersCount() {
+  if (registeredUsersLoaded) return;
+  registeredUsersLoaded = !0;
+  try {
+    let n = await re("registered_users_count", {}, !1);
+    if (typeof n === "number" && n >= 0) registeredUsersCount = n;
+  } catch {}
+}
+function registeredUsersBadge() {
+  if (registeredUsersCount === null) return "";
+  let count = registeredUsersCount.toLocaleString(
+    LANG === "en" ? "en-US" : LANG === "pt" ? "pt-BR" : LANG === "ru" ? "ru-RU" : "es-MX",
+  );
+  return `<p class="users-counter">${t("registeredUsers", { count })}</p>`;
 }
 async function copyText(text) {
   try {
@@ -2148,6 +2169,7 @@ function homeCard() {
     <p class="muted home-ceo-sub">${t("homeWelcome")}</p>
     <p class="home-intro">${t("homeIntro")}</p>
     <p class="home-intro">${t("homePoints")}</p>
+    ${registeredUsersBadge()}
     <div class="home-actions">
       <button class="primary" data-action="nav" data-tab="ofertas">${t("seeOffersBtn")}</button>
       ${a ? `<button class="secondary" data-action="nav" data-tab="admin">${t("goAdminPanel")}</button>` : ""}
@@ -3165,7 +3187,7 @@ function qe(e = !0) {
     <img class="logo-madout2" src="${Ve}" alt="MadOut2" />
     <p class="hero-points">${t("heroPoints")}<br />
     <span class="point-value">${t("pointValue")}</span></p>
-    ${e ? `<p class="hero-desc">${t("homePublicIntro")}</p>` : ""}
+    ${e ? `<p class="hero-desc">${t("homePublicIntro")}</p>${registeredUsersBadge()}` : ""}
     ${languageSelector()}
     ${e ? _t() : ""}
     <div class="hero-brand">
