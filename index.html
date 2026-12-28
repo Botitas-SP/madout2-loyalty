@@ -794,6 +794,25 @@ input[type="file"] { padding: 11px 14px; font-size: 15px; }
 
 .users-counter{display:inline-block;margin:10px auto 4px;padding:8px 16px;border-radius:999px;border:1px solid rgba(34,211,238,.65);background:rgba(34,211,238,.12);color:#fff;font-weight:900;font-size:15px;text-align:center;}
 .home-card .users-counter{display:block;width:fit-content;}
+
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:12px 0}
+.stat-card{border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px;background:rgba(255,255,255,.04)}
+.stat-card h3{margin:0 0 10px}
+.stat-card p{display:flex;justify-content:space-between;gap:12px;margin:7px 0}
+.stat-card p span{opacity:.82}
+.stat-net{border-top:1px solid rgba(250,204,21,.45);padding-top:8px;color:#fde68a}
+.stats-bars{display:flex;align-items:flex-end;gap:3px;height:120px;margin:10px 0 18px}
+.stats-bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.stats-bar div{width:100%;min-height:3px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,#22d3ee,#e11d48)}
+.stats-bar span{font-size:9px;opacity:.7;margin-top:3px}
+.stats-table-wrap{overflow-x:auto}
+.stats-table{width:100%;border-collapse:collapse;font-size:14px}
+.stats-table th,.stats-table td{padding:9px 8px;border-bottom:1px solid rgba(255,255,255,.1);text-align:left;white-space:nowrap}
+
+.snow-overlay{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:55;}
+.snowflake{position:absolute;top:-12px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 0 6px rgba(255,255,255,.8);opacity:.85;animation-name:snow-fall;animation-timing-function:linear;animation-iteration-count:infinite;}
+@keyframes snow-fall{0%{transform:translate3d(0,-12px,0)}100%{transform:translate3d(var(--drift,0px),105dvh,0)}}
+@media (prefers-reduced-motion: reduce){.snow-overlay{display:none}}
 </style>
   </head>
   <body>
@@ -832,6 +851,10 @@ input[type="file"] { padding: 11px 14px; font-size: 15px; }
   paymentDetailsOpen = !1,
   paymentDetailsLoaded = !1,
   cleanupAttempted = !1,
+  offerCosts = {},
+  adminStats = null,
+  adminStatsError = "",
+  adminStatsLoaded = !1,
   Et,
   R = !1,
   de = document.getElementById("root");
@@ -1080,6 +1103,50 @@ var I18N = {
   navAlerts: ["Avisos", "Alerts", "Avisos", "Уведомления"],
   navHome: ["Inicio", "Home", "Início", "Главная"],
   registeredUsers: ["👥 {count} jugadores ya registrados", "👥 {count} players already registered", "👥 {count} jogadores já registrados", "👥 Уже зарегистрировано игроков: {count}"],
+  statsTitle: ["📊 Estadísticas", "📊 Statistics", "📊 Estatísticas", "📊 Статистика"],
+  statsMenu: ["📊 Estadísticas: ventas, ganancias y puntos", "📊 Statistics: sales, profit and points", "📊 Estatísticas: vendas, lucro e pontos", "📊 Статистика: продажи, прибыль и баллы"],
+  statsHint: ["Solo tú ves esto. El historial se guarda en resumen permanente, aunque la limpieza borre ventas viejas.", "Only you can see this. History is kept as a permanent summary, even when cleanup deletes old sales.", "Só você vê isto. O histórico fica em resumo permanente, mesmo quando a limpeza apaga vendas antigas.", "Это видите только вы. История хранится в постоянном своде, даже когда очистка удаляет старые продажи."],
+  statsUnavailable: ["Las estadísticas aún no están activadas en la base de datos. Ejecuta el SQL v9 para verlas.", "Statistics are not enabled in the database yet. Run SQL v9 to see them.", "As estatísticas ainda não estão ativadas no banco de dados. Execute o SQL v9 para vê-las.", "Статистика ещё не включена в базе данных. Выполните SQL v9, чтобы её увидеть."],
+  refreshStats: ["🔄 Actualizar estadísticas", "🔄 Refresh statistics", "🔄 Atualizar estatísticas", "🔄 Обновить статистику"],
+  yourCost: ["Tu costo en USD (solo tú lo ves)", "Your cost in USD (only you see it)", "Seu custo em USD (só você vê)", "Ваша себестоимость в USD (видите только вы)"],
+  yourCostHint: ["Privado: los jugadores nunca ven tu costo. Se usa para calcular tu ganancia.", "Private: players never see your cost. It is used to calculate your profit.", "Privado: os jogadores nunca veem seu custo. É usado para calcular seu lucro.", "Приватно: игроки никогда не видят себестоимость. Она нужна для расчёта прибыли."],
+  saleOffer: ["Oferta vendida (opcional)", "Offer sold (optional)", "Oferta vendida (opcional)", "Проданное предложение (необязательно)"],
+  saleOfferNone: ["Sin oferta / monto manual", "No offer / manual amount", "Sem oferta / valor manual", "Без предложения / сумма вручную"],
+  saleCostHint: ["Se llena solo si eliges una oferta con costo guardado; puedes cambiarlo en esta venta.", "It fills in if you pick an offer with a saved cost; you can change it for this sale.", "Preenche sozinho se escolher uma oferta com custo salvo; você pode mudar nesta venda.", "Заполнится само, если выберете предложение с сохранённой себестоимостью; можно изменить для этой продажи."],
+  salePreviewProfit: ["💰 Venta ${amount} USD → {points} puntos (5%). Ganancia estimada: ${profit} USD (venta − costo − puntos).", "💰 Sale ${amount} USD → {points} points (5%). Estimated profit: ${profit} USD (sale − cost − points).", "💰 Venda ${amount} USD → {points} pontos (5%). Lucro estimado: ${profit} USD (venda − custo − pontos).", "💰 Продажа ${amount} USD → {points} баллов (5%). Оценка прибыли: ${profit} USD (продажа − себестоимость − баллы)."],
+  saleNoCostWarn: ["⚠️ Sin costo: esta venta no contará bien en tu ganancia. Pon tu costo para registrarlo.", "⚠️ No cost: this sale will not count correctly in your profit. Enter your cost to record it.", "⚠️ Sem custo: esta venda não contará direito no seu lucro. Informe seu custo para registrar.", "⚠️ Без себестоимости: продажа неверно учтётся в прибыли. Укажите себестоимость."],
+  costSaveFailed: ["La oferta se guardó, pero no se pudo guardar tu costo privado.", "The offer was saved, but your private cost could not be saved.", "A oferta foi salva, mas seu custo privado não pôde ser salvo.", "Предложение сохранено, но приватную себестоимость сохранить не удалось."],
+  saleCostSaveFailed: ["La venta se registró y los puntos se acreditaron, pero no se pudo guardar el costo.", "The sale was registered and points credited, but the cost could not be saved.", "A venda foi registrada e os pontos creditados, mas o custo não pôde ser salvo.", "Продажа зарегистрирована и баллы начислены, но себестоимость сохранить не удалось."],
+  writeValidCost: ["Escribe un costo válido en USD (0 o más), o déjalo vacío.", "Enter a valid cost in USD (0 or more), or leave it empty.", "Informe um custo válido em USD (0 ou mais), ou deixe vazio.", "Укажите корректную себестоимость в USD (0 или больше) или оставьте пустым."],
+  periodTotal: ["Histórico total", "All time", "Histórico total", "За всё время"],
+  periodToday: ["Hoy", "Today", "Hoje", "Сегодня"],
+  period7: ["Últimos 7 días", "Last 7 days", "Últimos 7 dias", "Последние 7 дней"],
+  period30: ["Últimos 30 días", "Last 30 days", "Últimos 30 dias", "Последние 30 дней"],
+  periodMonth: ["Este mes", "This month", "Este mês", "Этот месяц"],
+  statSales: ["Ventas", "Sales", "Vendas", "Продажи"],
+  statSalesAmount: ["Total vendido", "Total sold", "Total vendido", "Всего продано"],
+  statSalesCost: ["Tu costo total", "Your total cost", "Seu custo total", "Ваша себестоимость"],
+  statGrossProfit: ["Ganancia bruta (venta − costo)", "Gross profit (sale − cost)", "Lucro bruto (venda − custo)", "Валовая прибыль (продажа − себестоимость)"],
+  statNetProfit: ["Ganancia neta (bruta − puntos dados − bonos pagados)", "Net profit (gross − points given − bonuses paid)", "Lucro líquido (bruto − pontos dados − bônus pagos)", "Чистая прибыль (валовая − выданные баллы − выплаченные бонусы)"],
+  statPointsGiven: ["Puntos dados por compras", "Points given for purchases", "Pontos dados por compras", "Баллы за покупки"],
+  statBonusesGenerated: ["Bonos generados", "Bonuses generated", "Bônus gerados", "Начислено бонусов"],
+  statBonusesPending: ["Bonos pendientes por pagar", "Bonuses pending payment", "Bônus pendentes de pagamento", "Бонусы к выплате"],
+  statBonusesPaid: ["Bonos ya pagados", "Bonuses already paid", "Bônus já pagos", "Бонусы выплачены"],
+  statPointsRedeemed: ["Puntos canjeados", "Points redeemed", "Pontos resgatados", "Баллы списаны"],
+  statPointsBalance: ["Saldo en puntos de jugadores", "Players' points balance", "Saldo em pontos dos jogadores", "Баланс баллов игроков"],
+  statSalesWithoutCost: ["Ventas sin costo registrado", "Sales without recorded cost", "Vendas sem custo registrado", "Продажи без себестоимости"],
+  statsUsersTitle: ["👥 Usuarios y sus compras", "👥 Users and their purchases", "👥 Usuários e suas compras", "👥 Пользователи и их покупки"],
+  colPurchases: ["Compras", "Purchases", "Compras", "Покупок"],
+  colSpent: ["Gastado", "Spent", "Gasto", "Потрачено"],
+  colCost: ["Costo", "Cost", "Custo", "Себестоимость"],
+  colPointsEarned: ["Puntos ganados", "Points earned", "Pontos ganhos", "Заработано баллов"],
+  colLastPurchase: ["Última compra", "Last purchase", "Última compra", "Последняя покупка"],
+  colBalance: ["Saldo", "Balance", "Saldo", "Баланс"],
+  colReferrals: ["Referidos", "Referrals", "Indicados", "Рефералов"],
+  noStatsUsers: ["Todavía no hay compras registradas.", "No purchases recorded yet.", "Ainda não há compras registradas.", "Покупок пока нет."],
+  statsLast30: ["📅 Ventas por día (últimos 30 días)", "📅 Sales per day (last 30 days)", "📅 Vendas por dia (últimos 30 dias)", "📅 Продажи по дням (последние 30 дней)"],
+  seeStatsBtn: ["📊 Ver estadísticas", "📊 View statistics", "📊 Ver estatísticas", "📊 Смотреть статистику"],
+
   homePublicIntro: ["Página solo para jugadores a los que el juego les vende en <strong>USD (dólares)</strong>: aquí consigues las cosas <strong>más baratas que en el juego</strong>.", "A page only for players whom the game charges in <strong>USD (dollars)</strong>: here you get things <strong>cheaper than in the game</strong>.", "Página só para jogadores a quem o jogo vende em <strong>USD (dólares)</strong>: aqui você consegue as coisas <strong>mais baratas que no jogo</strong>.", "Страница только для игроков, которым игра продаёт в <strong>USD (долларах)</strong>: здесь всё <strong>дешевле, чем в игре</strong>."],
   ceoLabel: ["CEO y administrador", "CEO and administrator", "CEO e administrador", "CEO и администратор"],
   homeWelcome: ["Bienvenido a MadOut2 by botitasof", "Welcome to MadOut2 by botitasof", "Bem-vindo ao MadOut2 by botitasof", "Добро пожаловать в MadOut2 by botitasof"],
@@ -2038,7 +2105,7 @@ async function oe() {
     }
     (await Ut(), await gt());
   } else ce = [];
-  if (G?.role === "admin") (await va(), maybeAutoCleanup());
+  if (G?.role === "admin") (await va(), await loadOfferCosts(), maybeAutoCleanup());
   if (isReferrerProfile()) await loadReferralStats();
   else referralStats = null;
 }
@@ -2129,6 +2196,19 @@ function paymentDetailsText() {
     .map(([field, labelKey]) => `${t(labelKey)}: ${paymentDetails[field] ?? ""}`)
     .join("\n");
 }
+
+function snowOverlay() {
+  let flakes = "";
+  for (let i = 0; i < 42; i++) {
+    let left = (i * 37) % 100,
+      size = 3 + ((i * 13) % 5),
+      dur = 9 + ((i * 7) % 9),
+      delay = -((i * 11) % 14),
+      drift = ((i * 17) % 41) - 20;
+    flakes += `<span class="snowflake" style="left:${left}%;width:${size}px;height:${size}px;animation-duration:${dur}s;animation-delay:${delay}s;--drift:${drift}px"></span>`;
+  }
+  return `<div class="snow-overlay" aria-hidden="true">${flakes}</div>`;
+}
 function paymentDetailsModal() {
   if (!paymentDetailsOpen) return "";
   return `
@@ -2157,6 +2237,72 @@ function paymentDetailsModal() {
       <button class="secondary" data-action="close-payment-details">${t("close")}</button>
     </section>
   </div>`;
+}
+
+function numOr0(v) { let n = Number(v); return Number.isFinite(n) ? n : 0; }
+function money(v) { return "$" + k(String(Math.round(numOr0(v) * 100) / 100)); }
+async function loadOfferCosts() {
+  if (G?.role !== "admin") { offerCosts = {}; return; }
+  try {
+    let rows = await re("admin_get_offer_costs", {});
+    offerCosts = {};
+    for (let r of rows ?? []) if (r?.offer_id != null) offerCosts[r.offer_id] = String(r.cost_usd);
+  } catch { offerCosts = {}; }
+}
+async function loadAdminStats() {
+  if (G?.role !== "admin") return;
+  try {
+    adminStats = await re("admin_stats", {});
+    adminStatsError = "";
+  } catch (e) {
+    adminStats = null;
+    adminStatsError = e instanceof Error ? e.message : "stats_failed";
+  }
+  adminStatsLoaded = !0;
+}
+function statsPeriodCard(label, p) {
+  p = p ?? {};
+  return `<div class="stat-card"><h3>${label}</h3>
+    <p><span>${t("statSales")}</span><strong>${numOr0(p.sales_count)}</strong></p>
+    <p><span>${t("statSalesAmount")}</span><strong>${money(p.sales_amount)}</strong></p>
+    <p><span>${t("statSalesCost")}</span><strong>${money(p.sales_cost)}</strong></p>
+    <p><span>${t("statGrossProfit")}</span><strong>${money(p.gross_profit)}</strong></p>
+    <p class="stat-net"><span>${t("statNetProfit")}</span><strong>${money(p.net_profit)}</strong></p>
+    <p><span>${t("statPointsGiven")}</span><strong>${k(String(numOr0(p.points_earned)))} pts</strong></p>
+    <p><span>${t("statSalesWithoutCost")}</span><strong>${numOr0(p.sales_without_cost)}</strong></p></div>`;
+}
+function adminStatsCard() {
+  if (G?.role !== "admin") return "";
+  if (!adminStats)
+    return `<section class="card"><h2>${t("statsTitle")}</h2><p class="hint">${t("statsHint")}</p><p class="notice">${t("statsUnavailable")}</p><button class="secondary" data-action="refresh-stats">${t("refreshStats")}</button></section>`;
+  let st = adminStats, tot = st.totals ?? {}, pts = st.points ?? {};
+  let days = st.last_30_days ?? [];
+  let maxDay = Math.max(1, ...days.map((d) => numOr0(d.sales_amount)));
+  let users = [...(st.users ?? [])].sort((a, b) => numOr0(b.total_spent) - numOr0(a.total_spent));
+  return `<section class="card stats-card">
+    <h2>${t("statsTitle")}</h2><p class="hint">${t("statsHint")}</p>
+    <div class="stats-grid">
+      ${statsPeriodCard(t("periodTotal"), tot)}
+      ${statsPeriodCard(t("periodToday"), st.today)}
+      ${statsPeriodCard(t("period7"), st.last_7_days)}
+      ${statsPeriodCard(t("period30"), st.last_30_days_totals)}
+      ${statsPeriodCard(t("periodMonth"), st.this_month)}
+      <div class="stat-card"><h3>⭐ ${t("statPointsGiven")}</h3>
+        <p><span>${t("statPointsGiven")}</span><strong>${k(String(numOr0(pts.points_earned)))} pts</strong></p>
+        <p><span>${t("statBonusesGenerated")}</span><strong>${k(String(numOr0(pts.bonus_generated)))} pts</strong></p>
+        <p><span>${t("statBonusesPending")}</span><strong>${k(String(numOr0(pts.bonus_pending)))} pts</strong></p>
+        <p><span>${t("statBonusesPaid")}</span><strong>${k(String(numOr0(pts.bonus_paid)))} pts</strong></p>
+        <p><span>${t("statPointsRedeemed")}</span><strong>${k(String(numOr0(pts.points_redeemed)))} pts</strong></p>
+        <p><span>${t("statPointsBalance")}</span><strong>${k(String(numOr0(pts.points_balance_total)))} pts</strong></p></div>
+    </div>
+    <h3 class="subhead">${t("statsLast30")}</h3>
+    <div class="stats-bars">${days.map((d) => `<div class="stats-bar" title="${j(String(d.day))}: ${money(d.sales_amount)}"><div style="height:${Math.max(3, Math.round(numOr0(d.sales_amount) / maxDay * 100))}%"></div><span>${j(String(d.day).slice(8))}</span></div>`).join("")}</div>
+    <h3 class="subhead">${t("statsUsersTitle")}</h3>
+    ${users.length ? `<div class="stats-table-wrap"><table class="stats-table"><thead><tr><th>${t("playerColon")}</th><th>${t("colPurchases")}</th><th>${t("colSpent")}</th><th>${t("colCost")}</th><th>${t("colPointsEarned")}</th><th>${t("colLastPurchase")}</th><th>${t("colBalance")}</th><th>${t("colReferrals")}</th></tr></thead><tbody>
+      ${users.map((u) => `<tr><td><strong>${j(u.username || t("noName"))}</strong><div class="muted small">ID ${j(u.player_id ?? "—")}${u.is_referrer ? " · 🤝" : ""}</div></td><td>${numOr0(u.purchases_count)}</td><td>${money(u.total_spent)}</td><td>${money(u.total_cost)}</td><td>${k(String(numOr0(u.points_earned)))} pts</td><td>${u.last_purchase_at ? Ue(u.last_purchase_at) : "—"}</td><td>${k(String(numOr0(u.points_balance)))} pts</td><td>${numOr0(u.referrals_count)}</td></tr>`).join("")}
+    </tbody></table></div>` : `<p class="muted">${t("noStatsUsers")}</p>`}
+    <button class="secondary" data-action="refresh-stats">${t("refreshStats")}</button>
+  </section>`;
 }
 function homeCard() {
   let a = G?.role === "admin",
@@ -3422,6 +3568,11 @@ function za(e) {
         <input name="price" inputmode="decimal" required value="${n ? k(n.price_usd) : ""}"
                placeholder="${t("examplePrefix")} 9.99" autocomplete="off" />
       </label>
+      <label>${t("yourCost")}
+        <input name="cost" inputmode="decimal" value="${n && offerCosts[n.id] != null ? k(offerCosts[n.id]) : ""}"
+               placeholder="${t("examplePrefix")} 6.50" autocomplete="off" />
+      </label>
+      <p class="hint">${t("yourCostHint")}</p>
       <label>${t("descriptionOptional")}
         <textarea name="description" maxlength="1000" rows="3"
                   placeholder="${t("descriptionPlaceholder")}">${j(n?.description ?? "")}</textarea>
@@ -3513,6 +3664,7 @@ function Ka(e, a) {
     ${n("historial", t("pointsHistory"))}
     ${n("cuenta", t("myAccountPhoto"))}
     ${e ? n("admin", t("adminPanelMenu")) : ""}
+    ${e ? n("estadisticas", t("statsMenu")) : ""}
     ${e ? n("ofertas", t("publishEditOffers")) : ""}
     <div class="menu-audio">${_t()}</div>
     <button class="menu-item danger-item" data-action="logout">${t("logout")}</button>
@@ -3523,10 +3675,10 @@ function qa(e) {
   let a = G.role === "admin",
     n = "";
   // Cada rol solo ve sus ventanas: sin rol, la pestaña desaparece.
-  if (e === "admin" && !a) e = "puntos";
+  if ((e === "admin" || e === "estadisticas") && !a) e = "puntos";
   if (e === "referencias" && !isReferrerProfile()) e = "puntos";
   if (
-    !["inicio", "puntos", "referencias", "ofertas", "notificaciones", "historial", "cuenta", "admin"].includes(e)
+    !["inicio", "puntos", "referencias", "ofertas", "notificaciones", "historial", "cuenta", "admin", "estadisticas"].includes(e)
   )
     e = "inicio";
   if (e === "inicio") n = homeCard();
@@ -3600,6 +3752,7 @@ function qa(e) {
       <p class="hint">${t("logoutHint")}</p>
     </section>`;
   else if (e === "admin" && a) n = Ja();
+  else if (e === "estadisticas" && a) n = adminStatsCard();
   else if (e === "referencias" && isReferrerProfile()) n = referralCard();
   else
     n = `
@@ -3630,7 +3783,7 @@ function qa(e) {
     <button data-action="nav" data-tab="puntos" class="${e === "puntos" ? "active" : ""}">\uD83C\uDFC6<span>${t("navPoints")}</span></button>
     ${isReferrerProfile() ? `<button data-action="nav" data-tab="referencias" class="${e === "referencias" ? "active" : ""}">🤝<span>${t("navReferrals")}</span></button>` : ""}
     <button data-action="nav" data-tab="ofertas" class="${e === "ofertas" ? "active" : ""}">\uD83D\uDD25<span>${t("navOffers")}</span></button>
-    <button data-action="toggle-menu" class="${fe || ["historial", "cuenta", "admin"].includes(e) ? "active" : ""}"
+    <button data-action="toggle-menu" class="${fe || ["historial", "cuenta", "admin", "estadisticas"].includes(e) ? "active" : ""}"
             aria-expanded="${fe}">☰<span>${t("navOptions")}</span></button>
     <button data-action="nav" data-tab="notificaciones" class="bell-btn ${e === "notificaciones" ? "active" : ""}"
             aria-label="${t("notificationsLabel")}${r ? t("unreadSuffix", { count: r }) : ""}">\uD83D\uDD14<span>${t("navAlerts")}</span>
@@ -3650,6 +3803,7 @@ function Ja() {
   <section class="card">
     <h2>${t("adminPanel")}</h2>
     <p class="muted">${t("accountsAndSales", { accounts: Ae.length, sales: Le.length })}</p>
+    <button class="secondary" data-action="nav" data-tab="estadisticas">${t("seeStatsBtn")}</button>
     <label>${t("searchPlayer")}
       <input id="player-search" type="search" placeholder="${t("searchPlaceholder")}" autocomplete="off" />
     </label>
@@ -3732,9 +3886,19 @@ function Ja() {
     <p>${t("playerColon")} <strong>${j(e.username)}</strong> · ID ${j(e.player_id ?? "—")}
        · ${t("balanceColon")} <strong>${k(e.points_balance)} ${t("pts")}</strong></p>
     <form id="sale-form">
+      <label>${t("saleOffer")}
+        <select name="offer_id" id="sale-offer">
+          <option value="">${t("saleOfferNone")}</option>
+          ${ve.filter((o) => o.active).map((o) => `<option value="${o.id}">${j(o.title)} — $${k(o.price_usd)}</option>`).join("")}
+        </select>
+      </label>
       <label>${t("saleAmount")}
         <input name="amount" inputmode="decimal" required placeholder="${t("examplePrefix")} 13.50" autocomplete="off" />
       </label>
+      <label>${t("yourCost")}
+        <input name="cost" inputmode="decimal" placeholder="${t("examplePrefix")} 6.50" autocomplete="off" />
+      </label>
+      <p class="hint">${t("saleCostHint")}</p>
       <p class="hint" id="sale-preview">${t("salePreviewDefault")}</p>
       <label>${t("noteOptional")}
         <input name="note" maxlength="500" placeholder="${t("notePlaceholder")}" />
@@ -3919,6 +4083,8 @@ function T() {
   if (location.hash.startsWith("#/tarjeta/")) {
     history.replaceState(null, "", location.pathname + location.search);
   }
+  if (!document.body.querySelector(":scope > .snow-overlay"))
+    document.body.insertAdjacentHTML("beforeend", snowOverlay());
   ((de.innerHTML = U && G ? qa(we) : Ta(lt, ta)), Dn(), ea());
   // La barra inferior y el menú viven fuera de #root, pegados al body,
   // para que queden fijos en pantalla aunque la página sea muy larga.
@@ -4159,7 +4325,8 @@ async function ln(e) {
       .trim()
       .replace(",", "."),
     s = String(a.get("description") ?? "").trim(),
-    t = a.get("active") === "on",
+    costRaw = String(a.get("cost") ?? "").trim().replace(",", "."),
+    isActive = a.get("active") === "on",
     B = a.get("media"),
     y = he ? (ve.find((Z) => Z.id === he) ?? null) : null;
   if (!n) {
@@ -4168,6 +4335,10 @@ async function ln(e) {
   }
   if (!tt(r)) {
     b(t("writeValidPrice"), !0);
+    return;
+  }
+  if (costRaw && !tt(costRaw) && costRaw !== "0") {
+    b(t("writeValidCost"), !0);
     return;
   }
   let N = !!B && B.size > 0,
@@ -4204,9 +4375,10 @@ async function ln(e) {
       media_type: W,
       media_url: Z,
       media_path: K,
-      active: t,
+      active: isActive,
       created_by: U?.userId ?? null,
     };
+    let savedOfferId = y?.id ?? null;
     if (y) {
       if (
         (await ge(`/rest/v1/offers?id=eq.${y.id}`, {
@@ -4218,13 +4390,21 @@ async function ln(e) {
       )
         await ct("offers-media", y.media_path);
       b(t("offerUpdated"));
-    } else
-      (await ge("/rest/v1/offers", {
+    } else {
+      let created = await ge("/rest/v1/offers", {
         method: "POST",
-        headers: { Prefer: "return=minimal" },
+        headers: { Prefer: "return=representation" },
         body: JSON.stringify(V),
-      }),
-        b(t("offerPublished")));;
+      });
+      savedOfferId = created?.[0]?.id ?? null;
+      b(t("offerPublished"));
+    }
+    if (costRaw && savedOfferId) {
+      try {
+        await re("admin_set_offer_cost", { p_offer_id: savedOfferId, p_cost_usd: costRaw });
+        offerCosts[savedOfferId] = costRaw;
+      } catch { b(t("costSaveFailed"), !0); }
+    }
     ((he = null), await oe());
   } catch (Z) {
     b(Z instanceof Error ? Z.message : t("offerSaveFailed"), !0);
@@ -4507,7 +4687,7 @@ function pn() {
       ) {
         await oe();
         if (we === "referencias" && !isReferrerProfile()) we = "puntos";
-        if (we === "admin" && G?.role !== "admin") we = "puntos";
+        if ((we === "admin" || we === "estadisticas") && G?.role !== "admin") we = "puntos";
         T();
       } else if (we === "notificaciones") T();
     } catch {}
@@ -4565,6 +4745,11 @@ function Dn() {
           await wn();
           return;
         }
+        if (C === "nav" && M.dataset.tab === "estadisticas") {
+          we = "estadisticas"; fe = !1;
+          await loadAdminStats(); T(); return;
+        }
+        if (C === "refresh-stats") { await loadAdminStats(); T(); return; }
         if (C === "nav") ((we = M.dataset.tab ?? "inicio"), (fe = !1), T());
         if (C === "logout") ((fe = !1), await Da(), (we = "inicio"), (lt = "id"), (ta = "login"), T());
         if (C === "confirm-redeem") {
@@ -4812,9 +4997,9 @@ function Dn() {
   s?.addEventListener("submit", (M) => {
     (M.preventDefault(), ln(s));
   });
-  let t = document.getElementById("avatar-photo-form");
-  t?.addEventListener("submit", (M) => {
-    (M.preventDefault(), dn(t));
+  let avatarForm = document.getElementById("avatar-photo-form");
+  avatarForm?.addEventListener("submit", (M) => {
+    (M.preventDefault(), dn(avatarForm));
   });
   let B = document.getElementById("delete-player-form");
   if (B) {
@@ -4843,24 +5028,45 @@ function Dn() {
     });
   });
   let N = document.getElementById("sale-form"),
-    W = N?.querySelector('input[name="amount"]');
-  (W?.addEventListener("input", () => {
+    W = N?.querySelector('input[name="amount"]'),
+    saleCostInput = N?.querySelector('input[name="cost"]'),
+    saleOfferSelect = N?.querySelector('select[name="offer_id"]');
+  let updateSalePreview = () => {
     let M = document.getElementById("sale-preview");
-    if (!M) return;
+    if (!M || !W) return;
     let P = W.value.trim().replace(",", "."),
-      C = tt(P) ? fa(P) : null;
-    M.textContent = C
-      ? t("salePreview", { amount: k(P), points: C })
-      : t("salePreviewDefault");
-  }),
+      C = tt(P) ? fa(P) : null,
+      cost = saleCostInput?.value.trim().replace(",", ".") ?? "";
+    if (!C) { M.textContent = t("salePreviewDefault"); return; }
+    if (cost && (tt(cost) || cost === "0")) {
+      let profit = Math.round((Number(P) - Number(cost) - Number(C)) * 100) / 100;
+      M.textContent = t("salePreviewProfit", { amount: k(P), points: C, profit: k(String(profit)) });
+    } else M.textContent = t("salePreview", { amount: k(P), points: C }) + " " + t("saleNoCostWarn");
+  };
+  (W?.addEventListener("input", updateSalePreview),
+    saleCostInput?.addEventListener("input", updateSalePreview),
+    saleOfferSelect?.addEventListener("change", () => {
+      let offer = ve.find((o) => o.id === saleOfferSelect.value);
+      if (offer && W) {
+        W.value = k(offer.price_usd);
+        if (saleCostInput && offerCosts[offer.id] != null) saleCostInput.value = k(offerCosts[offer.id]);
+      }
+      updateSalePreview();
+    }),
     N?.addEventListener("submit", async (M) => {
       if ((M.preventDefault(), !ee)) return;
       let P = new FormData(N),
         C = String(P.get("amount") ?? "")
           .trim()
-          .replace(",", ".");
+          .replace(",", "."),
+        saleCost = String(P.get("cost") ?? "").trim().replace(",", "."),
+        saleOfferId = String(P.get("offer_id") ?? "").trim() || null;
       if (!tt(C)) {
         b(t("writeValidAmount"), !0);
+        return;
+      }
+      if (saleCost && !tt(saleCost) && saleCost !== "0") {
+        b(t("writeValidCost"), !0);
         return;
       }
       try {
@@ -4870,6 +5076,16 @@ function Dn() {
           p_amount_usd: C,
           p_note: String(P.get("note") ?? "").trim(),
         });
+        if (saleCost) {
+          try {
+            await re("admin_record_sale_cost", {
+              p_player_profile_id: ee,
+              p_amount_usd: C,
+              p_cost_usd: saleCost,
+              p_offer_id: saleOfferId,
+            });
+          } catch { b(t("saleCostSaveFailed"), !0); }
+        } else b(t("saleNoCostWarn"), !0);
         (await oe(),
           Ge("cash"),
           b(
