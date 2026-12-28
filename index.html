@@ -666,6 +666,17 @@ input[type="file"] { padding: 11px 14px; font-size: 15px; }
 .password-toggle:hover, .password-toggle:focus-visible {
   border-color: rgba(255,45,149,.8); color: #fff; outline: none;
 }
+
+/* --- referenciadores --- */
+.referral-code {
+  font-family: "Arial Black", "Segoe UI", system-ui, sans-serif;
+  font-size: clamp(44px, 13vw, 64px); font-weight: 900; letter-spacing: 8px;
+  line-height: 1.1; color: var(--yellow);
+  text-shadow: 3px 3px 0 rgba(225, 6, 0, 0.8);
+  margin: 2px 0 6px;
+}
+.referral-wa { display: block; text-align: center; margin: 10px 0 2px; }
+.referral-stats { text-align: left; margin-top: 12px; }
 </style>
   </head>
   <body>
@@ -696,6 +707,8 @@ input[type="file"] { padding: 11px 14px; font-size: 15px; }
   fe = !1,
   ae = null,
   Ie = null,
+  referralStats = null,
+  cleanupAttempted = !1,
   Et,
   R = !1,
   de = document.getElementById("root");
@@ -987,7 +1000,8 @@ async function Da() {
     (ce = []),
     (fe = !1),
     (ae = null),
-    (Ie = null));
+    (Ie = null),
+    (referralStats = null));
 }
 async function be(e, a, n, r, s) {
   try {
@@ -1003,7 +1017,7 @@ async function be(e, a, n, r, s) {
   }
 }
 var kt =
-    "id,role,username,player_id,points_balance:points_balance::text,avatar_url,avatar_sticker,active,created_at",
+    "id,role,username,player_id,points_balance:points_balance::text,avatar_url,avatar_sticker,active,created_at,is_referrer,referral_code,referred_by",
   Ft =
     "id,role,username,player_id,points_balance,avatar_url,avatar_sticker,active,created_at";
 async function St() {
@@ -1130,7 +1144,301 @@ async function oe() {
   if (((G = await St()), (De = G ? await zt() : []), G))
     (await Ut(), await gt());
   else ce = [];
-  if (G?.role === "admin") await va();
+  if (G?.role === "admin") (await va(), maybeAutoCleanup());
+  if (G?.is_referrer) await loadReferralStats();
+  else referralStats = null;
+}
+
+// ---------- Referenciadores ----------
+var REFERRAL_LINK = "https://botitas-sp.github.io/madout2-loyalty/",
+  PENDING_REFERRAL_KEY = "madout2-pending-referral-v1",
+  LAST_CLEANUP_KEY = "madout2-last-cleanup-v1";
+function referralShareText(code) {
+  return `🏎️ ¡Hola! Te invito a comprar ofertas de MadOut2 más baratas que en el juego, con puntos de regalo en cada compra. 🎁
+Regístrate aquí: ${REFERRAL_LINK}
+Al crear tu cuenta pon mi código de referencia: ${code}
+⚠️ Guarda bien tu contraseña, porque no se puede recuperar.`;
+}
+function getPendingReferral() {
+  try {
+    let e = localStorage.getItem(PENDING_REFERRAL_KEY);
+    return e ? JSON.parse(e) : null;
+  } catch {
+    return null;
+  }
+}
+function setPendingReferral(code, playerId) {
+  try {
+    localStorage.setItem(
+      PENDING_REFERRAL_KEY,
+      JSON.stringify({ code, player_id: Te(playerId) }),
+    );
+  } catch {}
+}
+function clearPendingReferral() {
+  try {
+    localStorage.removeItem(PENDING_REFERRAL_KEY);
+  } catch {}
+}
+async function loadReferralStats() {
+  try {
+    referralStats = await re("my_referral_stats", {});
+  } catch {
+    referralStats = null;
+  }
+}
+// Liga la cuenta actual con el referenciador cuyo código quedó pendiente
+// (ej. si el registro pidió confirmar el correo). Devuelve un objeto con
+// {linked, referrer_username} o {error} o null si no había nada pendiente.
+async function linkPendingReferral() {
+  let pending = getPendingReferral();
+  if (!pending?.code || !U || !G) return null;
+  if (G.referred_by) {
+    clearPendingReferral();
+    return null;
+  }
+  // Solo ligar si el pendiente es de esta misma cuenta (mismo ID de jugador).
+  if (pending.player_id && Te(G.player_id ?? "") !== pending.player_id)
+    return null;
+  try {
+    let e = await re("link_referral", { p_code: pending.code });
+    clearPendingReferral();
+    try {
+      G = (await St()) ?? G;
+    } catch {}
+    return { linked: !0, referrer_username: e?.referrer_username ?? null };
+  } catch (err) {
+    let msg = err instanceof Error ? err.message : "";
+    if (/already_linked/i.test(msg)) {
+      clearPendingReferral();
+      return null;
+    }
+    clearPendingReferral();
+    return {
+      error: /self_referral/i.test(msg)
+        ? "No puedes usar tu propio código de referencia."
+        : "Tu cuenta quedó creada, pero el código de referencia no se pudo ligar.",
+    };
+  }
+}
+function referralCard() {
+  let code = G.referral_code ?? referralStats?.referral_code ?? "—",
+    wa = `https://wa.me/?text=${encodeURIComponent(referralShareText(code))}`;
+  return `
+    <section class="card balance-card">
+      <img class="logo-botitasof balance-logo animated" src="${je}" alt="botitasof" />
+      <div class="balance-avatar">${Ke(G, "large")}</div>
+      <p class="muted">Hola, <strong>${j(G.username || "referenciador")}</strong> 👋
+      <span class="badge">REFERENCIADOR</span></p>
+      <div class="balance">${k(G.points_balance)}<span> puntos</span></div>
+      <p class="point-value big">💵 Cada punto es equivalente a 1 USD</p>
+      <p class="hint">Ganas <strong>2 puntos</strong> por cada compra que haga
+      una persona que se haya registrado con tu código de referencia.
+      Cada punto es equivalente a 1 USD, igual que los jugadores.</p>
+      <p class="muted">Tu código de referencia:</p>
+      <div class="referral-code">${j(code)}</div>
+      <button class="primary" data-action="share-referral">📤 Compartir código</button>
+      <a class="wa-button referral-wa" href="${wa}" target="_blank" rel="noopener">📲 Compartir por WhatsApp</a>
+      <button class="secondary" data-action="copy-referral">📋 Copiar código</button>
+      <ul class="list referral-stats">
+        <li class="row"><span>👥 Personas referidas</span>
+          <strong>${referralStats ? referralStats.referred_count : "—"}</strong></li>
+        <li class="row"><span>🎁 Bonos ganados</span>
+          <strong>${referralStats ? referralStats.bonuses_count : "—"}</strong></li>
+        <li class="row"><span>🏆 Puntos ganados por referencias</span>
+          <strong>${referralStats ? k(String(referralStats.total_bonus_points)) : "—"} pts</strong></li>
+      </ul>
+      <p class="hint">Comparte tu código: cuando tus referidos compren,
+      tus 2 puntos se suman solos y te avisamos en la campana 🔔.
+      Revisa tus movimientos en ☰ Opciones → Historial y las promociones en Ofertas.</p>
+    </section>`;
+}
+async function shareReferral() {
+  let code = G?.referral_code ?? referralStats?.referral_code;
+  if (!code) return;
+  let text = referralShareText(code);
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: "MadOut2 by botitasof — Puntos y ofertas",
+        text,
+        url: REFERRAL_LINK,
+      });
+      return;
+    } catch (e) {
+      if (e?.name === "AbortError") return;
+    }
+  }
+  window.open(
+    `https://wa.me/?text=${encodeURIComponent(text)}`,
+    "_blank",
+    "noopener",
+  );
+}
+async function copyReferralCode() {
+  let code = G?.referral_code ?? referralStats?.referral_code;
+  if (!code) return;
+  try {
+    await navigator.clipboard.writeText(code);
+    b(`📋 Código ${code} copiado. ¡Compártelo con tus referidos!`);
+  } catch {
+    b(`Tu código de referencia es ${code}.`, !0);
+  }
+}
+function referralSetupError(msg) {
+  return /admin_make_referrer|admin_cleanup_old_data|check_referral_code|link_referral|schema cache/i.test(
+    msg,
+  )
+    ? "Todavía falta activar los referenciadores en Supabase: corre el archivo referenciadores.sql en el SQL Editor."
+    : null;
+}
+async function makeReferrer(id) {
+  if (G?.role !== "admin" || !id) return;
+  try {
+    ne(!0);
+    let e = await re("admin_make_referrer", { p_profile_id: id });
+    await oe();
+    b(
+      `🤝 ${e.username} ya es referenciador. Su código de referencia es ${e.referral_code}: pásaselo para que lo comparta.`,
+    );
+  } catch (err) {
+    let msg = err instanceof Error ? err.message : "";
+    b(
+      referralSetupError(msg) ??
+        (/cannot_make_admin_referrer/i.test(msg)
+          ? "Un administrador no puede ser referenciador."
+          : msg || "No se pudo crear el referenciador."),
+      !0,
+    );
+  } finally {
+    ((R = !1), T());
+  }
+}
+async function createReferrer(form) {
+  if (G?.role !== "admin") return;
+  let data = new FormData(form),
+    username = String(data.get("username") ?? "").trim(),
+    playerId = String(data.get("player_id") ?? "").trim(),
+    email = String(data.get("email") ?? "").trim().toLowerCase(),
+    password = String(data.get("password") ?? "");
+  if (username.length < 2) {
+    b("Escribe el nombre en el juego del referenciador.", !0);
+    return;
+  }
+  if (!Te(playerId)) {
+    b("Escribe el ID de jugador del referenciador.", !0);
+    return;
+  }
+  if (!validEmail(email)) {
+    b("Escribe un correo válido para el referenciador.", !0);
+    return;
+  }
+  if (password.length < 6) {
+    b("La contraseña debe tener al menos 6 caracteres.", !0);
+    return;
+  }
+  try {
+    ne(!0);
+    if (await Ct(playerId))
+      throw Error(
+        "Ese ID de jugador ya está registrado. Si ya tiene cuenta, márcalo con el botón «Hacer referenciador» en la lista.",
+      );
+    // Alta directa sin tocar la sesión del administrador: no se guarda
+    // ninguna sesión nueva, el admin sigue dentro de su cuenta.
+    let r = await ge(
+      "/auth/v1/signup",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          email,
+          password,
+          data: { account_type: "player", username, player_id: playerId },
+        }),
+      },
+      !1,
+    );
+    if (r?.user && (!r.user.identities || r.user.identities.length === 0))
+      throw Error("Ese correo ya está registrado con otra cuenta.");
+    await oe();
+    let profile = Ae.find((n) => Te(n.player_id ?? "") === Te(playerId));
+    if (!profile) {
+      b(
+        `✅ Cuenta de ${username} creada. Su perfil todavía no aparece (puede faltar confirmar su correo); cuando aparezca en la lista, márcalo con «Hacer referenciador» para generar su código.`,
+      );
+      return;
+    }
+    try {
+      let e = await re("admin_make_referrer", { p_profile_id: profile.id });
+      await oe();
+      b(
+        `🤝 Referenciador creado: ${username} (ID ${playerId}). Su código de referencia es ${e.referral_code}. Pásale su correo o ID, su contraseña y su código.`,
+      );
+    } catch (err) {
+      let msg = err instanceof Error ? err.message : "";
+      b(
+        `✅ Cuenta de ${username} creada, pero no se pudo generar su código: ${referralSetupError(msg) ?? msg}`,
+        !0,
+      );
+    }
+  } catch (err) {
+    let msg = err instanceof Error ? err.message : "";
+    b(
+      /user already registered|already been registered|email.*already/i.test(msg)
+        ? "Ese correo ya está registrado con otra cuenta."
+        : /invalid email|unable to validate email/i.test(msg)
+          ? "Escribe un correo válido para el referenciador."
+          : /password/i.test(msg)
+            ? "La contraseña debe tener al menos 6 caracteres."
+            : msg || "No se pudo crear el referenciador.",
+      !0,
+    );
+  } finally {
+    ((R = !1), T());
+  }
+}
+// ---------- Limpieza de datos antiguos ----------
+function maybeAutoCleanup() {
+  if (cleanupAttempted || G?.role !== "admin") return;
+  let today = new Date().toLocaleDateString("en-CA");
+  try {
+    if (localStorage.getItem(LAST_CLEANUP_KEY) === today) return;
+  } catch {}
+  cleanupAttempted = !0;
+  re("admin_cleanup_old_data", {})
+    .then(() => {
+      try {
+        localStorage.setItem(LAST_CLEANUP_KEY, today);
+      } catch {}
+    })
+    .catch(() => {});
+}
+async function cleanupNow() {
+  if (G?.role !== "admin") return;
+  if (
+    !window.confirm(
+      "¿Limpiar datos antiguos ahora?\n\nSe borran las notificaciones de más de 1 semana y las ventas y movimientos de más de 2 semanas.\nNo se borran perfiles, saldos ni ligas de referidos.\n\nEsto no se puede deshacer.",
+    )
+  )
+    return;
+  try {
+    ne(!0);
+    let e = await re("admin_cleanup_old_data", {});
+    try {
+      localStorage.setItem(
+        LAST_CLEANUP_KEY,
+        new Date().toLocaleDateString("en-CA"),
+      );
+    } catch {}
+    await oe();
+    b(
+      `🧹 Limpieza lista: ${e.notifications_deleted} notificaciones, ${e.sales_deleted} ventas y ${e.movements_deleted} movimientos antiguos borrados.`,
+    );
+  } catch (err) {
+    let msg = err instanceof Error ? err.message : "";
+    b(referralSetupError(msg) ?? (msg || "No se pudo limpiar."), !0);
+  } finally {
+    ((R = !1), T());
+  }
 }
 var Wt = "madout2-music-on-v1",
   Xt = "madout2-sfx-on-v1",
@@ -1539,6 +1847,13 @@ function Ta(e, a) {
         a === "register"
           ? `
       ${pwField("password2", "Repite tu contraseña", "new-password")}
+      <label>Código de referencia (opcional)
+        <input name="referral_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"
+               autocomplete="off" placeholder="Ej. 4821" />
+      </label>
+      <p class="hint">Si alguien te invitó a comprar aquí, escribe su código de
+      referencia de 4 números: es el código de la persona que te invitó.
+      Si nadie te invitó, déjalo vacío.</p>
       ${
         byEmail
           ? `<p class="hint">Tu ID de jugador sigue siendo necesario para identificarte en el juego y acreditarte tus puntos. Con tu correo podrás entrar a tu cuenta.</p>`
@@ -1560,7 +1875,7 @@ function Na(e) {
   return `
   <li class="row ${Ie?.type === "movement" && Ie.id === e.id ? "target-highlight" : ""}" id="movement-${e.id}" data-movement-id="${e.id}">
     <div class="row-main">
-      <strong>${e.kind === "sale" ? "\uD83D\uDED2 Compra" : e.kind === "redemption" ? "\uD83C\uDF81 Puntos utilizados/canjeados" : "\uD83D\uDEE0️ Ajuste"}</strong>
+      <strong>${e.kind === "sale" ? "\uD83D\uDED2 Compra" : e.kind === "redemption" ? "\uD83C\uDF81 Puntos utilizados/canjeados" : /bono por referencia/i.test(e.note ?? "") ? "🎁 Bono por referencia" : "\uD83D\uDEE0️ Ajuste"}</strong>
       ${e.note ? `<span class="muted"> · ${j(e.note)}</span>` : ""}
       <div class="muted small">${Ue(e.created_at)}</div>
     </div>
@@ -1713,7 +2028,9 @@ function Ua() {
         ? "\uD83D\uDD25"
         : r === "points_earned"
           ? "\uD83C\uDFC6"
-          : "\uD83C\uDF81",
+          : r === "referral_bonus"
+            ? "🎁"
+            : "\uD83C\uDF81",
     a = (r) =>
       r === "offer"
         ? "Toca para ver la oferta \uD83D\uDC49"
@@ -1809,7 +2126,8 @@ function qa(e) {
       </div>
       ${G.avatar_url || G.avatar_sticker ? `<button class="link" data-action="remove-avatar" ${R ? "disabled" : ""}>Quitar foto/sticker</button>` : ""}
       <p><span class="muted">ID de jugador:</span> <strong>${j(G.player_id ?? "—")}</strong></p>
-      <p><span class="muted">Rol:</span> <strong>${a ? "Administrador" : "Jugador"}</strong></p>
+      <p><span class="muted">Rol:</span> <strong>${a ? "Administrador" : G.is_referrer ? "Referenciador" : "Jugador"}</strong></p>
+      ${G.is_referrer && G.referral_code ? `<p><span class="muted">Tu código de referencia:</span> <strong>${j(G.referral_code)}</strong></p>` : ""}
       ${
         a
           ? ""
@@ -1839,6 +2157,7 @@ function qa(e) {
       <p class="hint">Para cerrar sesión abre el menú ☰ Opciones de abajo.</p>
     </section>`;
   else if (e === "admin" && a) n = Ja();
+  else if (G.is_referrer) n = referralCard();
   else
     n = `
     <section class="card balance-card">
@@ -1863,7 +2182,7 @@ function qa(e) {
   ${Je()}
   ${Ka(a, e)}
   <nav class="bottom-nav">
-    <button data-action="nav" data-tab="puntos" class="${e === "puntos" ? "active" : ""}">\uD83C\uDFC6<span>Puntos</span></button>
+    <button data-action="nav" data-tab="puntos" class="${e === "puntos" ? "active" : ""}">${G.is_referrer ? "🤝" : "\uD83C\uDFC6"}<span>${G.is_referrer ? "Referencias" : "Puntos"}</span></button>
     <button data-action="nav" data-tab="ofertas" class="${e === "ofertas" ? "active" : ""}">\uD83D\uDD25<span>Ofertas</span></button>
     <button data-action="toggle-menu" class="${fe || ["historial", "cuenta", "admin"].includes(e) ? "active" : ""}"
             aria-expanded="${fe}">☰<span>Opciones</span></button>
@@ -1897,13 +2216,23 @@ function Ja() {
           <div class="player-row-name">
             <strong>${j(n.username || "Sin nombre")}</strong>
             ${n.role === "admin" ? '<span class="badge">ADMIN</span>' : ""}
+            ${n.is_referrer ? '<span class="badge">REFERENCIADOR</span>' : ""}
           </div>
           <div class="amount pos player-row-points">${k(n.points_balance)} pts</div>
         </div>
         <div class="player-row-meta muted small">
           <span>ID: ${j(n.player_id ?? "—")}</span>
           <span>Desde ${Ue(n.created_at)}</span>
+          ${n.is_referrer && n.referral_code ? `<span>🤝 Código: <strong>${j(n.referral_code)}</strong></span>` : ""}
+          ${n.referred_by ? "<span>👥 Referido</span>" : ""}
         </div>
+        ${
+          n.role !== "admin" && !n.is_referrer
+            ? `
+        <button class="secondary player-delete-btn" data-action="make-referrer" data-id="${n.id}"
+                title="Marcar como referenciador y generar su código">🤝 Hacer referenciador</button>`
+            : ""
+        }
         ${
           n.role !== "admin" && n.id !== G?.id
             ? `
@@ -1914,6 +2243,32 @@ function Ja() {
       </li>`,
       ).join("")}
     </ul>
+  </section>
+
+  <section class="card">
+    <h2>🤝 Crear referenciador</h2>
+    <p class="hint">Crea la cuenta de tu empleado referenciador. Al guardarla se
+    genera su <strong>código de referencia único de 4 números</strong>. Él entra
+    normal con su ID o su correo y gana <strong>2 puntos</strong> por cada compra
+    de las personas que se registren con su código (cada punto = 1 USD).</p>
+    <form id="create-referrer-form">
+      <label>Nombre en el juego
+        <input name="username" required minlength="2" maxlength="40" autocomplete="off"
+               placeholder="Ej. PilotoNocturno07" />
+      </label>
+      <label>ID de jugador
+        <input name="player_id" required maxlength="32" autocomplete="off"
+               placeholder="Su ID exacto dentro del juego" />
+      </label>
+      <label>Correo electrónico
+        <input name="email" type="email" required autocomplete="off"
+               placeholder="Ej. sucorreo@gmail.com" />
+      </label>
+      ${pwField("password", "Contraseña para el referenciador", "new-password")}
+      <p class="hint">Pásale su correo o ID, su contraseña y su código. Que guarde
+      bien su contraseña: no se puede recuperar.</p>
+      <button class="primary" type="submit" ${R ? "disabled" : ""}>🤝 Crear referenciador y generar código</button>
+    </form>
   </section>
 
   <section class="card">
@@ -1981,6 +2336,16 @@ function Ja() {
           ).join("")}</ul>`
         : '<p class="muted">Todavía no hay ventas registradas.</p>'
     }
+  </section>
+
+  <section class="card">
+    <h2>🧹 Limpieza de datos antiguos</h2>
+    <p class="hint">Para que la base de datos no se llene, la limpieza es
+    <strong>automática</strong>: notificaciones de más de <strong>1 semana</strong>
+    y ventas y movimientos de más de <strong>2 semanas</strong> se borran solos
+    (la app lo hace una vez al día cuando entras como administrador).
+    Nunca se borran perfiles, saldos ni ligas de referidos.</p>
+    <button class="secondary" data-action="cleanup-now" ${R ? "disabled" : ""}>🧹 Limpiar datos antiguos ahora</button>
   </section>`;
 }
 function Wa() {
@@ -2177,8 +2542,13 @@ async function aa() {
   if (parsed === "session" && U) {
     try {
       await oe();
-      if (G) we = G.role === "admin" ? "admin" : "puntos";
-      else Me(null);
+      if (G) {
+        we = G.role === "admin" ? "admin" : "puntos";
+        let linkResult = await linkPendingReferral();
+        if (linkResult?.linked)
+          b("🎉 Tu código de referencia quedó ligado. ¡Bienvenido!");
+        else if (linkResult?.error) b(linkResult.error, !0);
+      } else Me(null);
     } catch {
       G = null;
     }
@@ -2201,15 +2571,43 @@ async function $a(e) {
     ne(!0);
     if (r === "register") {
       let username = String(a.get("username") ?? "").trim(),
-        playerId = String(a.get("player_id") ?? "").trim();
+        playerId = String(a.get("player_id") ?? "").trim(),
+        referralCode = String(a.get("referral_code") ?? "").trim();
       if (username.length < 2) throw Error("Escribe tu nombre de usuario.");
       if (!Te(playerId)) throw Error("Escribe tu ID de jugador.");
+      if (referralCode) {
+        if (!/^[0-9]{4}$/.test(referralCode))
+          throw Error(
+            "El código de referencia son 4 números. Revísalo o déjalo vacío si nadie te invitó.",
+          );
+        let check = null;
+        try {
+          check = await re(
+            "check_referral_code",
+            { p_code: referralCode },
+            !1,
+          );
+        } catch {
+          throw Error(
+            "No se pudo validar el código de referencia. Inténtalo otra vez en unos minutos.",
+          );
+        }
+        if (!check?.valid)
+          throw Error(
+            "Ese código de referencia no existe. Revisa los 4 números con la persona que te invitó, o déjalo vacío.",
+          );
+      }
       if (await Ct(playerId)) throw new Qe(422, "already_registered_id");
       let metadata = {
         account_type: "player",
         username,
         player_id: playerId,
+        ...(referralCode ? { referral_code: referralCode } : {}),
       };
+      // Queda pendiente por si el registro pide confirmar el correo:
+      // se liga en cuanto la cuenta inicie sesión.
+      if (referralCode) setPendingReferral(referralCode, playerId);
+      else clearPendingReferral();
       if (method === "email") {
         let email = String(a.get("email") ?? "").trim().toLowerCase();
         if (!validEmail(email)) throw Error("Escribe un correo válido.");
@@ -2238,12 +2636,21 @@ async function $a(e) {
         "Tu cuenta se creó pero el perfil no cargó. Cierra y vuelve a entrar.",
       );
     authError = "";
-    ((we = G.role === "admin" ? "admin" : "puntos"),
+    let linkResult = await linkPendingReferral();
+    we = G.role === "admin" ? "admin" : "puntos";
+    if (linkResult?.error) b(linkResult.error, !0);
+    else if (linkResult?.linked)
+      b(
+        r === "register"
+          ? `🎉 ¡Cuenta creada! Quedaste ligado a tu referenciador${linkResult.referrer_username ? ` ${linkResult.referrer_username}` : ""}. ¡Bienvenido!`
+          : "🏁 ¡Bienvenido de vuelta! Tu código de referencia quedó ligado.",
+      );
+    else
       b(
         r === "register"
           ? "🎉 ¡Cuenta creada! Bienvenido."
           : "🏁 ¡Bienvenido de vuelta!",
-      ));
+      );
   } catch (t) {
     (Me(null), (G = null));
     let B = t instanceof Error ? t.message : "Algo salió mal.";
@@ -2699,8 +3106,28 @@ function Dn() {
           ((Ce = null), T());
           return;
         }
+        if (C === "share-referral") {
+          await shareReferral();
+          return;
+        }
+        if (C === "copy-referral") {
+          await copyReferralCode();
+          return;
+        }
+        if (C === "make-referrer" && M.dataset.id) {
+          await makeReferrer(M.dataset.id);
+          return;
+        }
+        if (C === "cleanup-now") {
+          await cleanupNow();
+          return;
+        }
         if (C === "select-player") {
-          if (P.target.closest('[data-action="delete-player"]')) return;
+          if (
+            P.target.closest('[data-action="delete-player"]') ||
+            P.target.closest('[data-action="make-referrer"]')
+          )
+            return;
           ((ee = M.dataset.id ?? null), T());
         }
         if (C === "close-wa-banner") ((jt = !0), T());
@@ -2728,6 +3155,10 @@ function Dn() {
   let e = document.getElementById("auth-form");
   e?.addEventListener("submit", (M) => {
     (M.preventDefault(), $a(e));
+  });
+  let referrerForm = document.getElementById("create-referrer-form");
+  referrerForm?.addEventListener("submit", (M) => {
+    (M.preventDefault(), createReferrer(referrerForm));
   });
   let a = document.getElementById("username-form");
   a?.addEventListener("submit", async (M) => {
@@ -2966,7 +3397,13 @@ window.addEventListener("hashchange", () => {
       await oe();
       let e = G;
       if (!e) Me(null);
-      else we = e.role === "admin" ? "admin" : "puntos";
+      else {
+        we = e.role === "admin" ? "admin" : "puntos";
+        let linkResult = await linkPendingReferral();
+        if (linkResult?.linked)
+          b("🎉 Tu código de referencia quedó ligado. ¡Bienvenido!");
+        else if (linkResult?.error) b(linkResult.error, !0);
+      }
     } catch {
       G = null;
     }
