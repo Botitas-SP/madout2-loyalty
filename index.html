@@ -677,6 +677,7 @@ input[type="file"] { padding: 11px 14px; font-size: 15px; }
 }
 .referral-wa { display: block; text-align: center; margin: 10px 0 2px; }
 .referral-stats { text-align: left; margin-top: 12px; }
+#referral-message { text-align: left; }
 </style>
   </head>
   <body>
@@ -708,6 +709,9 @@ input[type="file"] { padding: 11px 14px; font-size: 15px; }
   ae = null,
   Ie = null,
   referralStats = null,
+  adminBonuses = null,
+  adminBonusesFor = null,
+  adminBonusesError = "",
   cleanupAttempted = !1,
   Et,
   R = !1,
@@ -1159,6 +1163,46 @@ Regístrate aquí: ${REFERRAL_LINK}
 Al crear tu cuenta pon mi código de referencia: ${code}
 ⚠️ Guarda bien tu contraseña, porque no se puede recuperar.`;
 }
+var REFERRAL_MESSAGE_KEY = "madout2-referral-message-v1";
+function referralMessageKey() {
+  return `${REFERRAL_MESSAGE_KEY}:${U?.userId ?? G?.id ?? "anon"}`;
+}
+// Mensaje guardado por el referenciador. Se guarda junto con su código:
+// si su código cambiara, el texto guardado se descarta y vuelve el de
+// por defecto, para nunca compartir un código viejo.
+function savedReferralMessage(code) {
+  try {
+    let raw = localStorage.getItem(referralMessageKey());
+    if (!raw) return null;
+    let saved = JSON.parse(raw);
+    if (saved?.code !== code || !String(saved?.text ?? "").trim()) return null;
+    return String(saved.text);
+  } catch {
+    return null;
+  }
+}
+function saveReferralMessage(code, text) {
+  try {
+    localStorage.setItem(
+      referralMessageKey(),
+      JSON.stringify({ code, text }),
+    );
+  } catch {}
+}
+function clearReferralMessage() {
+  try {
+    localStorage.removeItem(referralMessageKey());
+  } catch {}
+}
+// Texto actual a compartir: lo que haya en el textarea (o lo guardado);
+// si quedó vacío, el mensaje por defecto.
+function currentReferralMessage(code) {
+  let area = document.getElementById("referral-message"),
+    text = area ? String(area.value ?? "") : savedReferralMessage(code) ?? "";
+  if (!text.trim()) return referralShareText(code);
+  saveReferralMessage(code, text);
+  return text;
+}
 function getPendingReferral() {
   try {
     let e = localStorage.getItem(PENDING_REFERRAL_KEY);
@@ -1223,7 +1267,7 @@ async function linkPendingReferral() {
 }
 function referralCard() {
   let code = G.referral_code ?? referralStats?.referral_code ?? "—",
-    wa = `https://wa.me/?text=${encodeURIComponent(referralShareText(code))}`;
+    message = savedReferralMessage(code) ?? referralShareText(code);
   return `
     <section class="card balance-card">
       <img class="logo-botitasof balance-logo animated" src="${je}" alt="botitasof" />
@@ -1237,9 +1281,15 @@ function referralCard() {
       Cada punto es equivalente a 1 USD, igual que los jugadores.</p>
       <p class="muted">Tu código de referencia:</p>
       <div class="referral-code">${j(code)}</div>
+      <label style="text-align:left">Tu mensaje de invitación
+        <textarea id="referral-message" rows="6" maxlength="1000">${j(message)}</textarea>
+      </label>
+      <p class="hint">Puedes modificar el mensaje a tu manera: se guarda solo
+      en este dispositivo y es el que se envía al compartir.</p>
+      <button class="secondary" data-action="reset-referral-message">↩️ Restablecer mensaje</button>
       <button class="primary" data-action="share-referral">📤 Compartir código</button>
-      <a class="wa-button referral-wa" href="${wa}" target="_blank" rel="noopener">📲 Compartir por WhatsApp</a>
-      <button class="secondary" data-action="copy-referral">📋 Copiar código</button>
+      <button class="wa-button referral-wa" data-action="share-referral-whatsapp">📲 Compartir por WhatsApp</button>
+      <button class="secondary" data-action="copy-referral">📋 Copiar mensaje</button>
       <ul class="list referral-stats">
         <li class="row"><span>👥 Personas referidas</span>
           <strong>${referralStats ? referralStats.referred_count : "—"}</strong></li>
@@ -1247,6 +1297,14 @@ function referralCard() {
           <strong>${referralStats ? referralStats.bonuses_count : "—"}</strong></li>
         <li class="row"><span>🏆 Puntos ganados por referencias</span>
           <strong>${referralStats ? k(String(referralStats.total_bonus_points)) : "—"} pts</strong></li>
+        ${
+          referralStats?.pending_bonus_points != null
+            ? `<li class="row"><span>⏳ Pendiente por cobrar</span>
+          <strong>${k(String(referralStats.pending_bonus_points))} pts (${k(String(referralStats.pending_bonus_points))} USD)</strong></li>
+        <li class="row"><span>💵 Ya pagado</span>
+          <strong>${k(String(referralStats.paid_bonus_points ?? 0))} pts (${k(String(referralStats.paid_bonus_points ?? 0))} USD)</strong></li>`
+            : ""
+        }
       </ul>
       <p class="hint">Comparte tu código: cuando tus referidos compren,
       tus 2 puntos se suman solos y te avisamos en la campana 🔔.
@@ -1256,7 +1314,7 @@ function referralCard() {
 async function shareReferral() {
   let code = G?.referral_code ?? referralStats?.referral_code;
   if (!code) return;
-  let text = referralShareText(code);
+  let text = currentReferralMessage(code);
   if (navigator.share) {
     try {
       await navigator.share({
@@ -1275,21 +1333,37 @@ async function shareReferral() {
     "noopener",
   );
 }
+function shareReferralWhatsapp() {
+  let code = G?.referral_code ?? referralStats?.referral_code;
+  if (!code) return;
+  window.open(
+    `https://wa.me/?text=${encodeURIComponent(currentReferralMessage(code))}`,
+    "_blank",
+    "noopener",
+  );
+}
+function resetReferralMessage() {
+  let code = G?.referral_code ?? referralStats?.referral_code;
+  clearReferralMessage();
+  let area = document.getElementById("referral-message");
+  if (area && code) area.value = referralShareText(code);
+  b("↩️ Mensaje restablecido al de por defecto.");
+}
 async function copyReferralCode() {
   let code = G?.referral_code ?? referralStats?.referral_code;
   if (!code) return;
   try {
-    await navigator.clipboard.writeText(code);
-    b(`📋 Código ${code} copiado. ¡Compártelo con tus referidos!`);
+    await navigator.clipboard.writeText(currentReferralMessage(code));
+    b("📋 Mensaje de invitación copiado. ¡Compártelo con tus referidos!");
   } catch {
     b(`Tu código de referencia es ${code}.`, !0);
   }
 }
 function referralSetupError(msg) {
-  return /admin_make_referrer|admin_cleanup_old_data|check_referral_code|link_referral|schema cache/i.test(
+  return /admin_make_referrer|admin_cleanup_old_data|check_referral_code|link_referral|admin_referral_bonuses|admin_pay_referral_bonus|schema cache/i.test(
     msg,
   )
-    ? "Todavía falta activar los referenciadores en Supabase: corre el archivo referenciadores.sql en el SQL Editor."
+    ? "Todavía falta activar esta función en Supabase: corre el archivo referenciadores-v2.sql en el SQL Editor."
     : null;
 }
 async function makeReferrer(id) {
@@ -1395,6 +1469,96 @@ async function createReferrer(form) {
   } finally {
     ((R = !1), T());
   }
+}
+// ---------- Bonos por referencia: pago al referenciador ----------
+async function loadAdminBonuses(referrerId) {
+  adminBonusesFor = referrerId;
+  adminBonuses = null;
+  adminBonusesError = "";
+  try {
+    adminBonuses = await re("admin_referral_bonuses", {
+      p_referrer_id: referrerId,
+    });
+  } catch (err) {
+    let msg = err instanceof Error ? err.message : "";
+    adminBonusesError =
+      referralSetupError(msg) ??
+      "No se pudieron cargar los bonos de este referenciador.";
+  }
+  if (adminBonusesFor === referrerId) T();
+}
+async function payReferralBonus(bonusId) {
+  if (G?.role !== "admin" || !bonusId) return;
+  let bonus = (adminBonuses ?? []).find((n) => n.id === bonusId);
+  if (
+    !window.confirm(
+      `¿Confirmas que ya le pagaste ${k(String(bonus?.points ?? 2))} USD a este referenciador?\n\nSe le descontarán ${k(String(bonus?.points ?? 2))} puntos de su saldo y le llegará la notificación de pago.`,
+    )
+  )
+    return;
+  try {
+    ne(!0);
+    let e = await re("admin_pay_referral_bonus", { p_bonus_id: bonusId });
+    await oe();
+    if (adminBonusesFor) await loadAdminBonuses(adminBonusesFor);
+    b(
+      `💵 Bono pagado: ${k(String(e.points))} USD a ${e.referrer_username}. Su saldo quedó en ${k(String(e.new_balance))} pts y ya se le avisó en su campana 🔔.`,
+    );
+  } catch (err) {
+    let msg = err instanceof Error ? err.message : "";
+    b(
+      referralSetupError(msg) ??
+        (/already_paid/i.test(msg)
+          ? "Ese bono ya estaba marcado como pagado."
+          : /insufficient_balance/i.test(msg)
+            ? "El referenciador no tiene saldo suficiente para descontar este bono (quizá ya canjeó sus puntos). No se marcó como pagado."
+            : msg || "No se pudo marcar el bono como pagado."),
+      !0,
+    );
+  } finally {
+    ((R = !1), T());
+  }
+}
+function adminBonusesSection(e) {
+  if (!e?.is_referrer) return "";
+  let body;
+  if (adminBonusesFor !== e.id || (adminBonuses === null && !adminBonusesError))
+    body = '<p class="muted">Cargando bonos…</p>';
+  else if (adminBonusesError)
+    body = `<p class="notice">${j(adminBonusesError)}</p>`;
+  else if (!adminBonuses.length)
+    body =
+      '<p class="muted">Todavía no tiene bonos. Cuando un referido suyo compre, aquí aparecerá su bono de 2 puntos (2 USD) para que lo marques como pagado.</p>';
+  else
+    body = `<ul class="list">${adminBonuses
+      .map(
+        (n) => `
+      <li class="row">
+        <div class="row-main">
+          <strong>+${k(String(n.points))} pts (${k(String(n.points))} USD)</strong>
+          <span class="muted"> · compra de ${j(n.buyer_username || "un referido")}</span>
+          <div class="muted small">${Ue(n.created_at)} · ${
+            n.paid_at
+              ? `💵 Pagado el ${Ue(n.paid_at)}`
+              : "⏳ Pendiente por pagar"
+          }</div>
+        </div>
+        ${
+          n.paid_at
+            ? '<span class="badge">PAGADO</span>'
+            : `<button class="secondary" data-action="pay-referral-bonus" data-id="${n.id}" ${R ? "disabled" : ""}>💵 Ya le pagué $${k(String(n.points))}</button>`
+        }
+      </li>`,
+      )
+      .join("")}</ul>`;
+  return `
+  <section class="card">
+    <h2>🤝 Bonos por referencia de ${j(e.username || "referenciador")}</h2>
+    <p class="hint">Cada bono es de <strong>2 puntos (2 USD)</strong>. Cuando le
+    pagues en efectivo o transferencia, márcalo aquí: se le descuentan los
+    puntos y le llega la notificación de pago 🔔.</p>
+    ${body}
+  </section>`;
 }
 // ---------- Limpieza de datos antiguos ----------
 function maybeAutoCleanup() {
@@ -1875,7 +2039,7 @@ function Na(e) {
   return `
   <li class="row ${Ie?.type === "movement" && Ie.id === e.id ? "target-highlight" : ""}" id="movement-${e.id}" data-movement-id="${e.id}">
     <div class="row-main">
-      <strong>${e.kind === "sale" ? "\uD83D\uDED2 Compra" : e.kind === "redemption" ? "\uD83C\uDF81 Puntos utilizados/canjeados" : /bono por referencia/i.test(e.note ?? "") ? "🎁 Bono por referencia" : "\uD83D\uDEE0️ Ajuste"}</strong>
+      <strong>${/bono por referencia pagado/i.test(e.note ?? "") ? "💵 Bono por referencia pagado" : e.kind === "sale" ? "\uD83D\uDED2 Compra" : e.kind === "redemption" ? "\uD83C\uDF81 Puntos utilizados/canjeados" : /bono por referencia/i.test(e.note ?? "") ? "🎁 Bono por referencia" : "\uD83D\uDEE0️ Ajuste"}</strong>
       ${e.note ? `<span class="muted"> · ${j(e.note)}</span>` : ""}
       <div class="muted small">${Ue(e.created_at)}</div>
     </div>
@@ -2030,7 +2194,11 @@ function Ua() {
           ? "\uD83C\uDFC6"
           : r === "referral_bonus"
             ? "🎁"
-            : "\uD83C\uDF81",
+            : r === "referral_signup"
+              ? "👥"
+              : r === "referral_paid"
+                ? "💵"
+                : "\uD83C\uDF81",
     a = (r) =>
       r === "offer"
         ? "Toca para ver la oferta \uD83D\uDC49"
@@ -2316,6 +2484,8 @@ function Ja() {
        o canjearle puntos.</p>`
     }
   </section>
+
+  ${adminBonusesSection(e)}
 
   <section class="card">
     <h2>\uD83E\uDDFE Ventas recientes</h2>
@@ -3114,6 +3284,18 @@ function Dn() {
           await copyReferralCode();
           return;
         }
+        if (C === "share-referral-whatsapp") {
+          shareReferralWhatsapp();
+          return;
+        }
+        if (C === "reset-referral-message") {
+          resetReferralMessage();
+          return;
+        }
+        if (C === "pay-referral-bonus" && M.dataset.id) {
+          await payReferralBonus(M.dataset.id);
+          return;
+        }
         if (C === "make-referrer" && M.dataset.id) {
           await makeReferrer(M.dataset.id);
           return;
@@ -3128,7 +3310,11 @@ function Dn() {
             P.target.closest('[data-action="make-referrer"]')
           )
             return;
-          ((ee = M.dataset.id ?? null), T());
+          ee = M.dataset.id ?? null;
+          let selected = Ae.find((n) => n.id === ee);
+          if (selected?.is_referrer && adminBonusesFor !== ee)
+            loadAdminBonuses(ee);
+          T();
         }
         if (C === "close-wa-banner") ((jt = !0), T());
         if (C === "open-notification" && M.dataset.id) {
@@ -3155,6 +3341,11 @@ function Dn() {
   let e = document.getElementById("auth-form");
   e?.addEventListener("submit", (M) => {
     (M.preventDefault(), $a(e));
+  });
+  let referralMessageArea = document.getElementById("referral-message");
+  referralMessageArea?.addEventListener?.("input", () => {
+    let code = G?.referral_code ?? referralStats?.referral_code;
+    if (code) saveReferralMessage(code, referralMessageArea.value);
   });
   let referrerForm = document.getElementById("create-referrer-form");
   referrerForm?.addEventListener("submit", (M) => {
