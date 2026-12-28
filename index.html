@@ -165,16 +165,36 @@ body::before {
 }
 
 label { display: block; font-weight: 700; margin: 14px 0; color: #e7e5e4; }
-input {
+input, select {
   display: block; width: 100%; margin-top: 7px; padding: 14px;
   border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.20);
   background: rgba(0, 0, 0, 0.62); color: #fff; font-size: 17px;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-input:focus {
+input:focus, select:focus {
   outline: none; border-color: var(--cyan);
   box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.45), 0 0 18px rgba(34, 211, 238, 0.35);
 }
+
+.lang-selector {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  margin: 10px auto 2px; flex-wrap: wrap;
+}
+.lang-selector .lang-globe { font-size: 17px; }
+.lang-btn {
+  border: 1px solid rgba(255,255,255,0.22); border-radius: 999px;
+  background: rgba(0,0,0,0.55); color: var(--muted);
+  padding: 6px 13px; font-weight: 900; font-size: 14px; cursor: pointer;
+  transition: all 0.15s ease;
+}
+.lang-btn:hover { color: #fff; border-color: var(--cyan); }
+.lang-btn.active {
+  background: linear-gradient(90deg, var(--red), var(--pink));
+  color: #fff; border-color: transparent;
+  box-shadow: 0 0 16px rgba(255,45,149,0.55);
+}
+select { appearance: auto; }
+select option { background: #14101c; color: #fff; }
 
 button.primary, a.primary {
   position: relative; overflow: hidden;
@@ -737,6 +757,632 @@ input[type="file"] { padding: 11px 14px; font-size: 15px; }
   Et,
   R = !1,
   de = document.getElementById("root");
+
+// ---------- Idiomas (ES / EN / PT / RU) y país ----------
+var LANGS = ["es", "en", "pt", "ru"],
+  LANG_KEY = "madout2-lang-v1",
+  PENDING_LOCALE_KEY = "madout2-pending-locale-v1",
+  LANG_LOCALES = { es: "es-MX", en: "en-US", pt: "pt-BR", ru: "ru-RU" },
+  LANG_NAMES = { es: "Español", en: "English", pt: "Português", ru: "Русский" };
+function initialLanguage() {
+  try {
+    let saved = localStorage.getItem(LANG_KEY);
+    if (LANGS.includes(saved)) return saved;
+  } catch {}
+  let nav = String(
+    (typeof navigator !== "undefined" && navigator.language) || "",
+  )
+    .slice(0, 2)
+    .toLowerCase();
+  return LANGS.includes(nav) ? nav : "es";
+}
+var LANG = initialLanguage(),
+  regCountry = "",
+  createReferrerCountry = "",
+  localeAdoptedFor = null;
+function applyDocumentLanguage() {
+  try {
+    document.documentElement.lang = LANG;
+  } catch {}
+}
+applyDocumentLanguage();
+// Diccionario: clave -> [español, inglés, portugués, ruso].
+// Las variables van como {nombre} y se pasan a t(clave, { nombre: valor }).
+var I18N = {
+  language: ["Idioma", "Language", "Idioma", "Язык"],
+  country: ["País", "Country", "País", "Страна"],
+  selectCountry: ["Selecciona tu país", "Select your country", "Selecione seu país", "Выберите свою страну"],
+  heroPoints: ["Gana el <strong>5%</strong> de cada compra en puntos", "Earn <strong>5%</strong> of every purchase in points", "Ganhe <strong>5%</strong> de cada compra em pontos", "Получайте <strong>5%</strong> от каждой покупки баллами"],
+  pointValue: ["💵 Cada punto es equivalente a 1 USD", "💵 Each point is worth 1 USD", "💵 Cada ponto equivale a 1 USD", "💵 Каждый балл равен 1 USD"],
+  footerText: ["Tus puntos se acreditan con el 5% exacto de cada compra, sin redondeos.<br />\n    Cada punto es equivalente a 1 USD.", "Your points are credited at exactly 5% of every purchase, with no rounding.<br />\n    Each point is worth 1 USD.", "Seus pontos são creditados com exatamente 5% de cada compra, sem arredondamentos.<br />\n    Cada ponto equivale a 1 USD.", "Баллы начисляются ровно в размере 5% от каждой покупки, без округлений.<br />\n    Каждый балл равен 1 USD."],
+  music: ["Música", "Music", "Música", "Музыка"],
+  effects: ["Efectos", "Effects", "Efeitos", "Эффекты"],
+  audioGroup: ["Música y efectos de sonido", "Music and sound effects", "Música e efeitos sonoros", "Музыка и звуковые эффекты"],
+  musicTitle: ["Música temática gánster", "Gangster theme music", "Música temática de gângster", "Гангстерская музыка"],
+  effectsTitle: ["Efectos de sonido", "Sound effects", "Efeitos sonoros", "Звуковые эффекты"],
+  musicOn: ["🎵 Música gánster activada. Tócala otra vez para pausarla.", "🎵 Gangster music on. Tap again to pause it.", "🎵 Música de gângster ativada. Toque de novo para pausar.", "🎵 Гангстерская музыка включена. Нажмите ещё раз, чтобы поставить на паузу."],
+  showPassword: ["Mostrar contraseña", "Show password", "Mostrar senha", "Показать пароль"],
+  hidePassword: ["Ocultar contraseña", "Hide password", "Ocultar senha", "Скрыть пароль"],
+  show: ["👁️ Mostrar", "👁️ Show", "👁️ Mostrar", "👁️ Показать"],
+  hide: ["🙈 Ocultar", "🙈 Hide", "🙈 Ocultar", "🙈 Скрыть"],
+  minChars: ["Mínimo 6 caracteres", "At least 6 characters", "Mínimo de 6 caracteres", "Минимум 6 символов"],
+  loginTab: ["Entrar", "Log in", "Entrar", "Войти"],
+  registerTab: ["Crear cuenta", "Create account", "Criar conta", "Создать аккаунт"],
+  authTabsLabel: ["Entrar o crear cuenta", "Log in or create account", "Entrar ou criar conta", "Вход или создание аккаунта"],
+  howRegister: ["Cómo quieres registrarte", "How do you want to sign up", "Como você quer se cadastrar", "Как вы хотите зарегистрироваться"],
+  howLogin: ["Cómo quieres entrar", "How do you want to log in", "Como você quer entrar", "Как вы хотите войти"],
+  withPlayerId: ["🎮 Con ID de jugador", "🎮 With player ID", "🎮 Com ID de jogador", "🎮 По ID игрока"],
+  withEmail: ["📧 Con correo", "📧 With email", "📧 Com e-mail", "📧 По почте"],
+  important: ["Importante:", "Important:", "Importante:", "Важно:"],
+  savePasswordWarning: ["guarda y recuerda bien tu contraseña, porque no se puede recuperar si la olvidas.", "keep your password safe and remember it well, because it cannot be recovered if you forget it.", "guarde e lembre bem da sua senha, porque ela não pode ser recuperada se você esquecer.", "сохраните и хорошо запомните свой пароль: восстановить его нельзя, если забудете."],
+  usernameLabel: ["Nombre de usuario en el juego", "In-game username", "Nome de usuário no jogo", "Имя пользователя в игре"],
+  usernamePlaceholder: ["Ej. PilotoNocturno07", "E.g. NightPilot07", "Ex. PilotoNoturno07", "Напр. NightPilot07"],
+  playerIdLabel: ["ID de jugador", "Player ID", "ID de jogador", "ID игрока"],
+  playerIdPlaceholder: ["Tu ID exacto dentro del juego", "Your exact in-game ID", "Seu ID exato no jogo", "Ваш точный ID в игре"],
+  emailLabel: ["Correo electrónico", "Email", "E-mail", "Электронная почта"],
+  emailPlaceholder: ["Ej. tucorreo@gmail.com", "E.g. youremail@gmail.com", "Ex. seuemail@gmail.com", "Напр. vashapochta@gmail.com"],
+  createPassword: ["Crea tu contraseña", "Create your password", "Crie sua senha", "Создайте пароль"],
+  password: ["Contraseña", "Password", "Senha", "Пароль"],
+  repeatPassword: ["Repite tu contraseña", "Repeat your password", "Repita sua senha", "Повторите пароль"],
+  referralCodeOptional: ["Código de referencia (opcional)", "Referral code (optional)", "Código de indicação (opcional)", "Реферальный код (необязательно)"],
+  referralCodePlaceholder: ["Ej. 4821", "E.g. 4821", "Ex. 4821", "Напр. 4821"],
+  referralCodeHint: ["Si alguien te invitó a comprar aquí, escribe su código de\n      referencia de 4 números: es el código de la persona que te invitó.\n      Si nadie te invitó, déjalo vacío.", "If someone invited you to shop here, enter their 4-digit referral code: it is the code of the person who invited you.\n      If nobody invited you, leave it empty.", "Se alguém te convidou para comprar aqui, escreva o código de indicação de 4 números dessa pessoa: é o código de quem te convidou.\n      Se ninguém te convidou, deixe em branco.", "Если вас пригласили покупать здесь, введите 4-значный реферальный код пригласившего вас человека.\n      Если вас никто не приглашал, оставьте поле пустым."],
+  registerEmailHint: ["Tu ID de jugador sigue siendo necesario para identificarte en el juego y acreditarte tus puntos. Con tu correo podrás entrar a tu cuenta.", "Your player ID is still needed to identify you in the game and credit your points. You will log in with your email.", "Seu ID de jogador continua sendo necessário para identificar você no jogo e creditar seus pontos. Você entrará com seu e-mail.", "Ваш ID игрока по-прежнему нужен, чтобы идентифицировать вас в игре и начислять баллы. Входить вы будете по почте."],
+  registerIdHint: ["Solo necesitas tu nombre de usuario y tu ID de jugador. Guarda bien tu contraseña: con tu ID y tu contraseña entras a ver tus puntos.", "You only need your username and player ID. Keep your password safe: you log in with your ID and password to see your points.", "Você só precisa do seu nome de usuário e do ID de jogador. Guarde bem sua senha: você entra com seu ID e senha para ver seus pontos.", "Вам нужны только имя пользователя и ID игрока. Сохраните пароль: по ID и паролю вы входите и видите свои баллы."],
+  loginEmailHint: ["Entra con el correo con el que te registraste. El administrador también entra por aquí con su correo.", "Log in with the email you signed up with. The administrator also logs in here with their email.", "Entre com o e-mail que você usou no cadastro. O administrador também entra por aqui com o e-mail dele.", "Войдите по почте, с которой регистрировались. Администратор также входит здесь по своей почте."],
+  loginIdHint: ["Entra con tu ID de jugador exacto y tu contraseña.", "Log in with your exact player ID and password.", "Entre com seu ID de jogador exato e sua senha.", "Войдите по точному ID игрока и паролю."],
+  connecting: ["Conectando…", "Connecting…", "Conectando…", "Подключение…"],
+  createMyAccount: ["🎮 Crear mi cuenta", "🎮 Create my account", "🎮 Criar minha conta", "🎮 Создать аккаунт"],
+  enter: ["🏁 Entrar", "🏁 Log in", "🏁 Entrar", "🏁 Войти"],
+  stickerPiloto: ["Piloto", "Pilot", "Piloto", "Пилот"],
+  stickerGangster: ["Gánster", "Gangster", "Gângster", "Гангстер"],
+  stickerAuto: ["Auto", "Car", "Carro", "Машина"],
+  stickerMoto: ["Moto", "Motorcycle", "Moto", "Мотоцикл"],
+  stickerCorona: ["Corona", "Crown", "Coroa", "Корона"],
+  stickerFuego: ["Fuego", "Fire", "Fogo", "Огонь"],
+  stickerRayo: ["Rayo", "Lightning", "Raio", "Молния"],
+  stickerCalavera: ["Calavera", "Skull", "Caveira", "Череп"],
+  stickerDinero: ["Dinero", "Money", "Dinheiro", "Деньги"],
+  stickerDiamante: ["Diamante", "Diamond", "Diamante", "Бриллиант"],
+  stickerTrofeo: ["Trofeo", "Trophy", "Troféu", "Трофей"],
+  stickerCohete: ["Cohete", "Rocket", "Foguete", "Ракета"],
+  points: ["puntos", "points", "pontos", "баллов"],
+  pts: ["pts", "pts", "pts", "балл."],
+  balance: ["saldo", "balance", "saldo", "баланс"],
+  hello: ["Hola,", "Hi,", "Olá,", "Привет,"],
+  loadingProfile: ["Cargando tu perfil…", "Loading your profile…", "Carregando seu perfil…", "Загрузка профиля…"],
+  shareText: ["🏎️ ¡Hola! Te invito a comprar ofertas de MadOut2 más baratas que en el juego, con puntos de regalo en cada compra. 🎁\nRegístrate aquí: {link}\nAl crear tu cuenta pon mi código de referencia: {code}\n⚠️ Guarda bien tu contraseña, porque no se puede recuperar.", "🏎️ Hi! I invite you to buy MadOut2 offers cheaper than in the game, with bonus points on every purchase. 🎁\nSign up here: {link}\nWhen you create your account, enter my referral code: {code}\n⚠️ Keep your password safe, because it cannot be recovered.", "🏎️ Olá! Te convido a comprar ofertas do MadOut2 mais baratas que no jogo, com pontos de presente em cada compra. 🎁\nCadastre-se aqui: {link}\nAo criar sua conta, coloque meu código de indicação: {code}\n⚠️ Guarde bem sua senha, porque ela não pode ser recuperada.", "🏎️ Привет! Приглашаю покупать предложения MadOut2 дешевле, чем в игре, с бонусными баллами за каждую покупку. 🎁\nРегистрируйся здесь: {link}\nПри создании аккаунта укажи мой реферальный код: {code}\n⚠️ Сохрани свой пароль: восстановить его нельзя."],
+  shareTitle: ["MadOut2 by botitasof — Puntos y ofertas", "MadOut2 by botitasof — Points and offers", "MadOut2 by botitasof — Pontos e ofertas", "MadOut2 by botitasof — Баллы и предложения"],
+  referrerBadge: ["REFERENCIADOR", "REFERRER", "INDICADOR", "РЕФЕРАЛ"],
+  referrerFallback: ["referenciador", "referrer", "indicador", "партнёр"],
+  referralEarnHint: ["Ganas <strong>2 puntos</strong> por cada compra que haga\n      una persona que se haya registrado con tu código de referencia.\n      Cada punto es equivalente a 1 USD, igual que los jugadores.", "You earn <strong>2 points</strong> for every purchase made by\n      someone who signed up with your referral code.\n      Each point is worth 1 USD, just like for players.", "Você ganha <strong>2 pontos</strong> por cada compra feita por\n      uma pessoa que se cadastrou com seu código de indicação.\n      Cada ponto equivale a 1 USD, igual aos jogadores.", "Вы получаете <strong>2 балла</strong> за каждую покупку человека,\n      зарегистрировавшегося по вашему реферальному коду.\n      Каждый балл равен 1 USD, как и у игроков."],
+  yourReferralCode: ["Tu código de referencia:", "Your referral code:", "Seu código de indicação:", "Ваш реферальный код:"],
+  yourInviteMessage: ["Tu mensaje de invitación", "Your invitation message", "Sua mensagem de convite", "Ваше приглашение"],
+  inviteMessageHint: ["Puedes modificar el mensaje a tu manera: se guarda solo\n      en este dispositivo y es el que se envía al compartir.", "You can edit the message your way: it is saved automatically\n      on this device and is the one sent when you share.", "Você pode modificar a mensagem do seu jeito: ela é salva automaticamente\n      neste dispositivo e é a que será enviada ao compartilhar.", "Вы можете изменить сообщение по-своему: оно сохраняется автоматически\n      на этом устройстве и отправляется при публикации."],
+  resetMessage: ["↩️ Restablecer mensaje", "↩️ Reset message", "↩️ Restaurar mensagem", "↩️ Сбросить сообщение"],
+  shareCode: ["📤 Compartir código", "📤 Share code", "📤 Compartilhar código", "📤 Поделиться кодом"],
+  shareWhatsapp: ["📲 Compartir por WhatsApp", "📲 Share on WhatsApp", "📲 Compartilhar no WhatsApp", "📲 Поделиться в WhatsApp"],
+  copyMessage: ["📋 Copiar mensaje", "📋 Copy message", "📋 Copiar mensagem", "📋 Копировать сообщение"],
+  referredPeople: ["👥 Personas referidas", "👥 People referred", "👥 Pessoas indicadas", "👥 Приглашённые люди"],
+  bonusesEarned: ["🎁 Bonos ganados", "🎁 Bonuses earned", "🎁 Bônus ganhos", "🎁 Полученные бонусы"],
+  referralPointsEarned: ["🏆 Puntos ganados por referencias", "🏆 Points earned from referrals", "🏆 Pontos ganhos por indicações", "🏆 Баллы за рефералов"],
+  pendingToCollect: ["⏳ Pendiente por cobrar", "⏳ Pending payment", "⏳ Pendente de pagamento", "⏳ Ожидает выплаты"],
+  alreadyPaid: ["💵 Ya pagado", "💵 Already paid", "💵 Já pago", "💵 Уже выплачено"],
+  referralShareHint: ["Comparte tu código: cuando tus referidos compren,\n      tus 2 puntos se suman solos y te avisamos en la campana 🔔.\n      Revisa tus movimientos en ☰ Opciones → Historial y las promociones en Ofertas.", "Share your code: when your referrals buy,\n      your 2 points are added automatically and we notify you in the bell 🔔.\n      Check your activity in ☰ Options → History and promotions in Offers.", "Compartilhe seu código: quando seus indicados comprarem,\n      seus 2 pontos entram automaticamente e avisamos no sino 🔔.\n      Veja seus movimentos em ☰ Opções → Histórico e as promoções em Ofertas.", "Поделитесь кодом: когда ваши рефералы купят,\n      ваши 2 балла начислятся автоматически, а мы уведомим вас колокольчиком 🔔.\n      Смотрите операции в ☰ Опции → История, а акции — в Предложениях."],
+  messageReset: ["↩️ Mensaje restablecido al de por defecto.", "↩️ Message reset to the default.", "↩️ Mensagem restaurada para a padrão.", "↩️ Сообщение сброшено к стандартному."],
+  messageCopied: ["📋 Mensaje de invitación copiado. ¡Compártelo con tus referidos!", "📋 Invitation message copied. Share it with your referrals!", "📋 Mensagem de convite copiada. Compartilhe com seus indicados!", "📋 Приглашение скопировано. Поделитесь им со своими рефералами!"],
+  yourCodeIs: ["Tu código de referencia es {code}.", "Your referral code is {code}.", "Seu código de indicação é {code}.", "Ваш реферальный код: {code}."],
+  setupMissing: ["Todavía falta activar esta función en Supabase: corre el archivo {file} en el SQL Editor.", "This feature still needs to be activated in Supabase: run the {file} file in the SQL Editor.", "Este recurso ainda precisa ser ativado no Supabase: execute o arquivo {file} no SQL Editor.", "Эту функцию ещё нужно активировать в Supabase: выполните файл {file} в SQL Editor."],
+  selfReferralError: ["No puedes usar tu propio código de referencia.", "You cannot use your own referral code.", "Você não pode usar seu próprio código de indicação.", "Нельзя использовать свой собственный реферальный код."],
+  referralLinkFailed: ["Tu cuenta quedó creada, pero el código de referencia no se pudo ligar.", "Your account was created, but the referral code could not be linked.", "Sua conta foi criada, mas o código de indicação não pôde ser vinculado.", "Аккаунт создан, но реферальный код не удалось привязать."],
+  nowReferrer: ["🤝 {name} ya es referenciador. Su código de referencia es {code}: pásaselo para que lo comparta.", "🤝 {name} is now a referrer. Their referral code is {code}: pass it to them so they can share it.", "🤝 {name} agora é indicador. O código de indicação dele é {code}: passe para ele compartilhar.", "🤝 {name} теперь партнёр. Его реферальный код: {code}. Передайте ему код, чтобы он мог делиться им."],
+  adminCannotReferrer: ["Un administrador no puede ser referenciador.", "An administrator cannot be a referrer.", "Um administrador não pode ser indicador.", "Администратор не может быть партнёром."],
+  makeReferrerFailed: ["No se pudo crear el referenciador.", "The referrer could not be created.", "Não foi possível criar o indicador.", "Не удалось создать партнёра."],
+  writeReferrerName: ["Escribe el nombre en el juego del referenciador.", "Enter the referrer's in-game name.", "Escreva o nome no jogo do indicador.", "Введите игровое имя партнёра."],
+  writeReferrerId: ["Escribe el ID de jugador del referenciador.", "Enter the referrer's player ID.", "Escreva o ID de jogador do indicador.", "Введите ID игрока партнёра."],
+  writeReferrerEmail: ["Escribe un correo válido para el referenciador.", "Enter a valid email for the referrer.", "Escreva um e-mail válido para o indicador.", "Введите действительную почту партнёра."],
+  passwordMin: ["La contraseña debe tener al menos 6 caracteres.", "The password must be at least 6 characters.", "A senha deve ter pelo menos 6 caracteres.", "Пароль должен содержать не менее 6 символов."],
+  idAlreadyRegisteredMark: ["Ese ID de jugador ya está registrado. Si ya tiene cuenta, márcalo con el botón «Hacer referenciador» en la lista.", "That player ID is already registered. If they already have an account, mark them with the “Make referrer” button in the list.", "Esse ID de jogador já está registrado. Se ele já tem conta, marque com o botão «Tornar indicador» na lista.", "Этот ID игрока уже зарегистрирован. Если аккаунт уже есть, отметьте его кнопкой «Сделать партнёром» в списке."],
+  emailAlreadyOther: ["Ese correo ya está registrado con otra cuenta.", "That email is already registered to another account.", "Esse e-mail já está registrado em outra conta.", "Эта почта уже зарегистрирована на другой аккаунт."],
+  accountCreatedProfilePending: ["✅ Cuenta de {name} creada. Su perfil todavía no aparece (puede faltar confirmar su correo); cuando aparezca en la lista, márcalo con «Hacer referenciador» para generar su código.", "✅ Account for {name} created. Their profile does not appear yet (they may need to confirm their email); when it appears in the list, mark them with “Make referrer” to generate their code.", "✅ Conta de {name} criada. O perfil ainda não aparece (pode faltar confirmar o e-mail); quando aparecer na lista, marque com «Tornar indicador» para gerar o código.", "✅ Аккаунт {name} создан. Профиль пока не появился (возможно, нужно подтвердить почту); когда он появится в списке, отметьте его кнопкой «Сделать партнёром», чтобы создать код."],
+  referrerCreated: ["🤝 Referenciador creado: {name} (ID {id}). Su código de referencia es {code}. Pásale su correo o ID, su contraseña y su código.", "🤝 Referrer created: {name} (ID {id}). Their referral code is {code}. Pass them their email or ID, password, and code.", "🤝 Indicador criado: {name} (ID {id}). O código de indicação dele é {code}. Passe o e-mail ou ID, a senha e o código.", "🤝 Партнёр создан: {name} (ID {id}). Его реферальный код: {code}. Передайте ему почту или ID, пароль и код."],
+  accountCreatedCodeFailed: ["✅ Cuenta de {name} creada, pero no se pudo generar su código: {error}", "✅ Account for {name} created, but their code could not be generated: {error}", "✅ Conta de {name} criada, mas o código não pôde ser gerado: {error}", "✅ Аккаунт {name} создан, но код создать не удалось: {error}"],
+  loadingBonuses: ["Cargando bonos…", "Loading bonuses…", "Carregando bônus…", "Загрузка бонусов…"],
+  bonusesLoadFailed: ["No se pudieron cargar los bonos de este referenciador.", "This referrer's bonuses could not be loaded.", "Não foi possível carregar os bônus deste indicador.", "Не удалось загрузить бонусы этого партнёра."],
+  confirmPayBonus: ["¿Confirmas que ya le pagaste {amount} USD a este referenciador?\n\nSe le descontarán {amount} puntos de su saldo y le llegará la notificación de pago.", "Do you confirm you already paid {amount} USD to this referrer?\n\n{amount} points will be deducted from their balance and they will receive the payment notification.", "Você confirma que já pagou {amount} USD a este indicador?\n\n{amount} pontos serão descontados do saldo dele e ele receberá a notificação de pagamento.", "Подтверждаете, что уже выплатили {amount} USD этому партнёру?\n\n{amount} баллов будет списано с его баланса, и он получит уведомление о выплате."],
+  bonusPaidToast: ["💵 Bono pagado: {amount} USD a {name}. Su saldo quedó en {balance} pts y ya se le avisó en su campana 🔔.", "💵 Bonus paid: {amount} USD to {name}. Their balance is now {balance} pts and they were notified in their bell 🔔.", "💵 Bônus pago: {amount} USD para {name}. O saldo ficou em {balance} pts e ele já foi avisado no sino 🔔.", "💵 Бонус выплачен: {amount} USD — {name}. Баланс теперь {balance} балл., уведомление уже отправлено 🔔."],
+  bonusAlreadyPaid: ["Ese bono ya estaba marcado como pagado.", "That bonus was already marked as paid.", "Esse bônus já estava marcado como pago.", "Этот бонус уже был отмечен как выплаченный."],
+  bonusInsufficient: ["El referenciador no tiene saldo suficiente para descontar este bono (quizá ya canjeó sus puntos). No se marcó como pagado.", "The referrer does not have enough balance to deduct this bonus (they may have already redeemed their points). It was not marked as paid.", "O indicador não tem saldo suficiente para descontar este bônus (talvez já tenha resgatado os pontos). Não foi marcado como pago.", "У партнёра недостаточно баланса для списания этого бонуса (возможно, баллы уже использованы). Бонус не отмечен как выплаченный."],
+  bonusPayFailed: ["No se pudo marcar el bono como pagado.", "The bonus could not be marked as paid.", "Não foi possível marcar o bônus como pago.", "Не удалось отметить бонус как выплаченный."],
+  noBonusesYet: ["Todavía no tiene bonos. Cuando un referido suyo compre, aquí aparecerá su bono de 2 puntos (2 USD) para que lo marques como pagado.", "No bonuses yet. When one of their referrals buys, their 2-point bonus (2 USD) will appear here for you to mark as paid.", "Ainda não tem bônus. Quando um indicado comprar, o bônus de 2 pontos (2 USD) aparecerá aqui para você marcar como pago.", "Бонусов пока нет. Когда реферал совершит покупку, здесь появится бонус 2 балла (2 USD), чтобы отметить выплату."],
+  purchaseOf: ["compra de {name}", "purchase by {name}", "compra de {name}", "покупка: {name}"],
+  aReferral: ["un referido", "a referral", "um indicado", "реферал"],
+  paidOn: ["💵 Pagado el {date}", "💵 Paid on {date}", "💵 Pago em {date}", "💵 Выплачено {date}"],
+  pendingPayment: ["⏳ Pendiente por pagar", "⏳ Pending payment", "⏳ Pendente de pagamento", "⏳ Ожидает выплаты"],
+  paidBadge: ["PAGADO", "PAID", "PAGO", "ВЫПЛАЧЕНО"],
+  iPaidHim: ["💵 Ya le pagué ${amount}", "💵 I paid them ${amount}", "💵 Já paguei ${amount}", "💵 Я выплатил ${amount}"],
+  bonusesOf: ["🤝 Bonos por referencia de {name}", "🤝 Referral bonuses for {name}", "🤝 Bônus por indicação de {name}", "🤝 Реферальные бонусы: {name}"],
+  bonusesHint: ["Cada bono es de <strong>2 puntos (2 USD)</strong>. Cuando le\n    pagues en efectivo o transferencia, márcalo aquí: se le descuentan los\n    puntos y le llega la notificación de pago 🔔.", "Each bonus is <strong>2 points (2 USD)</strong>. When you pay them\n    in cash or by transfer, mark it here: the points are deducted and\n    they receive the payment notification 🔔.", "Cada bônus é de <strong>2 pontos (2 USD)</strong>. Quando pagar\n    em dinheiro ou transferência, marque aqui: os pontos são descontados e\n    ele recebe a notificação de pagamento 🔔.", "Каждый бонус — <strong>2 балла (2 USD)</strong>. Когда выплатите\n    наличными или переводом, отметьте здесь: баллы спишутся, и партнёр\n    получит уведомление о выплате 🔔."],
+  cleanupConfirm: ["¿Limpiar datos antiguos ahora?\n\nSe borran las notificaciones de más de 1 semana y las ventas y movimientos de más de 2 semanas.\nNo se borran perfiles, saldos ni ligas de referidos.\n\nEsto no se puede deshacer.", "Clean up old data now?\n\nNotifications older than 1 week and sales and activity older than 2 weeks will be deleted.\nProfiles, balances, and referral links are not deleted.\n\nThis cannot be undone.", "Limpar dados antigos agora?\n\nSerão apagadas notificações com mais de 1 semana e vendas e movimentos com mais de 2 semanas.\nPerfis, saldos e vínculos de indicação não são apagados.\n\nIsso não pode ser desfeito.", "Очистить старые данные сейчас?\n\nУведомления старше 1 недели, а также продажи и операции старше 2 недель будут удалены.\nПрофили, балансы и реферальные связи не удаляются.\n\nЭто действие нельзя отменить."],
+  cleanupDone: ["🧹 Limpieza lista: {notifications} notificaciones, {sales} ventas y {movements} movimientos antiguos borrados.", "🧹 Cleanup done: {notifications} notifications, {sales} sales, and {movements} old activity entries deleted.", "🧹 Limpeza pronta: {notifications} notificações, {sales} vendas e {movements} movimentos antigos apagados.", "🧹 Очистка готова: удалено уведомлений: {notifications}, продаж: {sales}, старых операций: {movements}."],
+  cleanupFailed: ["No se pudo limpiar.", "Cleanup failed.", "Não foi possível limpar.", "Не удалось выполнить очистку."],
+  movementReferralPaid: ["💵 Bono por referencia pagado", "💵 Referral bonus paid", "💵 Bônus por indicação pago", "💵 Реферальный бонус выплачен"],
+  movementSale: ["🛒 Compra", "🛒 Purchase", "🛒 Compra", "🛒 Покупка"],
+  movementRedemption: ["🎁 Puntos utilizados/canjeados", "🎁 Points used/redeemed", "🎁 Pontos usados/resgatados", "🎁 Использованные баллы"],
+  movementReferralBonus: ["🎁 Bono por referencia", "🎁 Referral bonus", "🎁 Bônus por indicação", "🎁 Реферальный бонус"],
+  movementAdjustment: ["🛠️ Ajuste", "🛠️ Adjustment", "🛠️ Ajuste", "🛠️ Корректировка"],
+  waAskOffer: ["¡Hola botitasof! Vengo de la app de MadOut2 y quiero preguntar por el precio y la disponibilidad de una oferta. 🏎️", "Hi botitasof! I come from the MadOut2 app and I want to ask about the price and availability of an offer. 🏎️", "Olá botitasof! Venho do app do MadOut2 e quero perguntar o preço e a disponibilidade de uma oferta. 🏎️", "Привет, botitasof! Я из приложения MadOut2 и хочу спросить цену и наличие предложения. 🏎️"],
+  waIAm: [" Soy {name}{id}.", " I am {name}{id}.", " Sou {name}{id}.", " Я {name}{id}."],
+  waRequestOffer: ["Hola botitasof, quiero solicitar esta oferta de MadOut2: {title} (${price} USD).{who} ¿Me haces la recarga, por favor?", "Hi botitasof, I want to request this MadOut2 offer: {title} (${price} USD).{who} Could you top me up, please?", "Olá botitasof, quero solicitar esta oferta do MadOut2: {title} (${price} USD).{who} Você faz a recarga para mim, por favor?", "Привет, botitasof, хочу заказать это предложение MadOut2: {title} (${price} USD).{who} Пополните, пожалуйста."],
+  requestOffer: ["🛒 Solicitar esta oferta", "🛒 Request this offer", "🛒 Solicitar esta oferta", "🛒 Заказать это предложение"],
+  orderWhatsapp: ["📲 Pedir por WhatsApp", "📲 Order on WhatsApp", "📲 Pedir pelo WhatsApp", "📲 Заказать в WhatsApp"],
+  comingSoon: ["Pronto", "Coming soon", "Em breve", "Скоро"],
+  visiblePlayers: ["✅ Visible para los jugadores", "✅ Visible to players", "✅ Visível para os jogadores", "✅ Видно игрокам"],
+  hiddenOnlyYou: ["🙈 Oculta (solo la ves tú)", "🙈 Hidden (only you can see it)", "🙈 Oculta (só você vê)", "🙈 Скрыто (видите только вы)"],
+  edit: ["✏️ Editar", "✏️ Edit", "✏️ Editar", "✏️ Изменить"],
+  hideOffer: ["🙈 Ocultar", "🙈 Hide", "🙈 Ocultar", "🙈 Скрыть"],
+  showOffer: ["👀 Mostrar", "👀 Show", "👀 Mostrar", "👀 Показать"],
+  delete: ["🗑️ Borrar", "🗑️ Delete", "🗑️ Apagar", "🗑️ Удалить"],
+  paymentMethods: ["💳 Métodos de pago", "💳 Payment methods", "💳 Métodos de pagamento", "💳 Способы оплаты"],
+  fromAnotherCountry: ["🌎 Desde otro país", "🌎 From another country", "🌎 De outro país", "🌎 Из другой страны"],
+  payIntl: ["Paga por <strong>Western Union</strong>, <strong>Remitly</strong> o\n      <strong>MoneyGram</strong>, enviando el dinero a mi billetera digital.", "Pay via <strong>Western Union</strong>, <strong>Remitly</strong>, or\n      <strong>MoneyGram</strong>, sending the money to my digital wallet.", "Pague por <strong>Western Union</strong>, <strong>Remitly</strong> ou\n      <strong>MoneyGram</strong>, enviando o dinheiro para minha carteira digital.", "Оплачивайте через <strong>Western Union</strong>, <strong>Remitly</strong> или\n      <strong>MoneyGram</strong>, отправляя деньги на мой цифровой кошелёк."],
+  nationalPayments: ["🇲🇽 Pagos nacionales (México)", "🇲🇽 National payments (Mexico)", "🇲🇽 Pagamentos nacionais (México)", "🇲🇽 Внутренние платежи (Мексика)"],
+  byTransfer: ["Por <strong>transferencia</strong>.", "By <strong>bank transfer</strong>.", "Por <strong>transferência</strong>.", "<strong>Банковским переводом</strong>."],
+  payHint: ["📲 Pide los <strong>datos de pago por WhatsApp</strong> al\n    solicitar tu oferta y envíame también tu <strong>comprobante de pago</strong>\n    para hacerte la recarga más rápido.", "📲 Ask for the <strong>payment details on WhatsApp</strong> when you\n    request your offer, and also send me your <strong>payment receipt</strong>\n    so I can top you up faster.", "📲 Peça os <strong>dados de pagamento pelo WhatsApp</strong> ao\n    solicitar sua oferta e envie também seu <strong>comprovante de pagamento</strong>\n    para eu fazer sua recarga mais rápido.", "📲 Запросите <strong>реквизиты для оплаты в WhatsApp</strong> при заказе\n    предложения и пришлите <strong>подтверждение оплаты</strong>,\n    чтобы пополнение прошло быстрее."],
+  askWhatsappLabel: ["Preguntar por WhatsApp", "Ask on WhatsApp", "Perguntar pelo WhatsApp", "Спросить в WhatsApp"],
+  close: ["Cerrar", "Close", "Fechar", "Закрыть"],
+  waBannerText: ["💬 ¿No ves una oferta que te interesa aquí? Pregunta por WhatsApp por el precio y la disponibilidad.", "💬 Don't see an offer you like here? Ask on WhatsApp about price and availability.", "💬 Não viu uma oferta que te interessa aqui? Pergunte pelo WhatsApp o preço e a disponibilidade.", "💬 Не видите здесь нужного предложения? Спросите в WhatsApp цену и наличие."],
+  askWhatsapp: ["📲 Preguntar por WhatsApp", "📲 Ask on WhatsApp", "📲 Perguntar pelo WhatsApp", "📲 Спросить в WhatsApp"],
+  askWhatsappSoon: ["📲 Preguntar por WhatsApp (pronto)", "📲 Ask on WhatsApp (coming soon)", "📲 Perguntar pelo WhatsApp (em breve)", "📲 Спросить в WhatsApp (скоро)"],
+  waButtonSoonHint: ["El botón de WhatsApp se activa en cuanto botitasof lo configure.", "The WhatsApp button will be enabled as soon as botitasof sets it up.", "O botão do WhatsApp será ativado assim que botitasof configurar.", "Кнопка WhatsApp заработает, как только botitasof её настроит."],
+  featuredOffers: ["🔥 Ofertas destacadas", "🔥 Featured offers", "🔥 Ofertas em destaque", "🔥 Избранные предложения"],
+  offersHint: ["Precios en USD. Recuerda: cada compra suma el 5% en puntos\n    y <strong>cada punto es equivalente a 1 USD</strong>.", "Prices in USD. Remember: every purchase earns 5% in points\n    and <strong>each point is worth 1 USD</strong>.", "Preços em USD. Lembre-se: cada compra soma 5% em pontos\n    e <strong>cada ponto equivale a 1 USD</strong>.", "Цены в USD. Помните: каждая покупка даёт 5% баллами,\n    а <strong>каждый балл равен 1 USD</strong>."],
+  noOffersYet: ["Todavía no hay ofertas publicadas. ¡Vuelve pronto! 🏎️", "No offers published yet. Come back soon! 🏎️", "Ainda não há ofertas publicadas. Volte em breve! 🏎️", "Предложений пока нет. Заходите позже! 🏎️"],
+  editOffer: ["✏️ Editar oferta", "✏️ Edit offer", "✏️ Editar oferta", "✏️ Изменить предложение"],
+  publishOffer: ["➕ Publicar oferta", "➕ Publish offer", "➕ Publicar oferta", "➕ Опубликовать предложение"],
+  offerTitle: ["Título de la oferta", "Offer title", "Título da oferta", "Название предложения"],
+  offerTitlePlaceholder: ["Ej. Pack de autos deportivos", "E.g. Sports car pack", "Ex. Pacote de carros esportivos", "Напр. Пакет спортивных машин"],
+  priceUsd: ["Precio en USD", "Price in USD", "Preço em USD", "Цена в USD"],
+  descriptionOptional: ["Descripción (opcional)", "Description (optional)", "Descrição (opcional)", "Описание (необязательно)"],
+  descriptionPlaceholder: ["Qué incluye, vigencia, etc.", "What's included, validity, etc.", "O que inclui, validade, etc.", "Что входит, срок действия и т. д."],
+  changeMediaOptional: ["Cambiar foto o video (opcional)", "Change photo or video (optional)", "Trocar foto ou vídeo (opcional)", "Сменить фото или видео (необязательно)"],
+  offerMedia: ["Foto o video de la oferta", "Offer photo or video", "Foto ou vídeo da oferta", "Фото или видео предложения"],
+  mediaHint: ["Foto: JPG, PNG, WebP o GIF hasta 10 MB.\n      Video: MP4, WebM o MOV hasta 50 MB. {keep}", "Photo: JPG, PNG, WebP, or GIF up to 10 MB.\n      Video: MP4, WebM, or MOV up to 50 MB. {keep}", "Foto: JPG, PNG, WebP ou GIF até 10 MB.\n      Vídeo: MP4, WebM ou MOV até 50 MB. {keep}", "Фото: JPG, PNG, WebP или GIF до 10 МБ.\n      Видео: MP4, WebM или MOV до 50 МБ. {keep}"],
+  keepCurrentMedia: ["Si no eliges archivo, se queda el actual.", "If you don't choose a file, the current one stays.", "Se não escolher arquivo, fica o atual.", "Если файл не выбран, останется текущий."],
+  visibleToPlayers: ["Visible para los jugadores", "Visible to players", "Visível para os jogadores", "Видно игрокам"],
+  uploading: ["Subiendo…", "Uploading…", "Enviando…", "Загрузка…"],
+  saveChanges: ["💾 Guardar cambios", "💾 Save changes", "💾 Salvar alterações", "💾 Сохранить изменения"],
+  publishOfferBtn: ["🔥 Publicar oferta", "🔥 Publish offer", "🔥 Publicar oferta", "🔥 Опубликовать предложение"],
+  cancelEdit: ["Cancelar edición", "Cancel editing", "Cancelar edição", "Отменить редактирование"],
+  tapSeeOffer: ["Toca para ver la oferta 👉", "Tap to see the offer 👉", "Toque para ver a oferta 👉", "Нажмите, чтобы посмотреть предложение 👉"],
+  tapSeeMovement: ["Toca para ver el movimiento en tu historial 👉", "Tap to see the activity in your history 👉", "Toque para ver o movimento no seu histórico 👉", "Нажмите, чтобы посмотреть операцию в истории 👉"],
+  notifications: ["🔔 Notificaciones", "🔔 Notifications", "🔔 Notificações", "🔔 Уведомления"],
+  notificationsHint: ["Toca una notificación y te llevo directo a la oferta o\n    al movimiento de puntos. {unread}", "Tap a notification and I'll take you straight to the offer or\n    points activity. {unread}", "Toque em uma notificação e te levo direto à oferta ou\n    ao movimento de pontos. {unread}", "Нажмите на уведомление — и я сразу открою предложение или\n    операцию с баллами. {unread}"],
+  unreadCount: ["Tienes <strong>{count} sin leer</strong>.", "You have <strong>{count} unread</strong>.", "Você tem <strong>{count} não lidas</strong>.", "У вас <strong>{count} непрочитанных</strong>."],
+  markAllRead: ["✅ Marcar todas como leídas", "✅ Mark all as read", "✅ Marcar todas como lidas", "✅ Отметить все как прочитанные"],
+  newBadge: ["NUEVA", "NEW", "NOVA", "НОВОЕ"],
+  noNotifications: ["Todavía no tienes notificaciones. Aquí te avisaremos\n       cuando haya una oferta nueva, cuando ganes puntos por una compra\n       y cuando utilices tus puntos. 🏎️", "You don't have notifications yet. We'll let you know here\n       when there's a new offer, when you earn points from a purchase,\n       and when you use your points. 🏎️", "Você ainda não tem notificações. Avisaremos aqui\n       quando houver uma oferta nova, quando ganhar pontos por uma compra\n       e quando usar seus pontos. 🏎️", "Уведомлений пока нет. Здесь мы сообщим,\n       когда появится новое предложение, когда вы получите баллы за покупку\n       и когда используете свои баллы. 🏎️"],
+  options: ["Opciones", "Options", "Opções", "Опции"],
+  pointsHistory: ["📜 Historial de puntos", "📜 Points history", "📜 Histórico de pontos", "📜 История баллов"],
+  myAccountPhoto: ["👤 Mi cuenta y foto de perfil", "👤 My account and profile photo", "👤 Minha conta e foto de perfil", "👤 Мой аккаунт и фото профиля"],
+  adminPanelMenu: ["🛠️ Panel admin: jugadores, ventas y canje", "🛠️ Admin panel: players, sales, and redemption", "🛠️ Painel admin: jogadores, vendas e resgate", "🛠️ Панель администратора: игроки, продажи и списание"],
+  publishEditOffers: ["🔥 Publicar / editar ofertas", "🔥 Publish / edit offers", "🔥 Publicar / editar ofertas", "🔥 Публиковать / изменять предложения"],
+  logout: ["🚪 Cerrar sesión", "🚪 Log out", "🚪 Sair", "🚪 Выйти"],
+  noMovements: ["Todavía no tienes movimientos. Cuando hagas una compra, aquí verás tus puntos acreditados.", "No activity yet. When you make a purchase, you'll see your credited points here.", "Você ainda não tem movimentos. Quando fizer uma compra, verá seus pontos creditados aqui.", "Операций пока нет. Когда вы совершите покупку, здесь появятся начисленные баллы."],
+  myAccount: ["👤 Mi cuenta", "👤 My account", "👤 Minha conta", "👤 Мой аккаунт"],
+  playerFallback: ["Jugador", "Player", "Jogador", "Игрок"],
+  profilePhoto: ["📸 Foto de perfil", "📸 Profile photo", "📸 Foto de perfil", "📸 Фото профиля"],
+  uploadPhoto: ["Sube una foto de tu galería", "Upload a photo from your gallery", "Envie uma foto da sua galeria", "Загрузите фото из галереи"],
+  photoHint: ["Se recorta en círculo y se comprime sola antes de subir. Máximo 10 MB.", "It is cropped into a circle and compressed automatically before uploading. Max 10 MB.", "Ela é cortada em círculo e comprimida automaticamente antes do envio. Máximo de 10 MB.", "Фото обрежется по кругу и сожмётся автоматически перед загрузкой. Максимум 10 МБ."],
+  usePhoto: ["⬆️ Usar esta foto", "⬆️ Use this photo", "⬆️ Usar esta foto", "⬆️ Использовать это фото"],
+  orSticker: ["O elige un sticker predeterminado:", "Or choose a preset sticker:", "Ou escolha um sticker padrão:", "Или выберите готовый стикер:"],
+  removePhotoSticker: ["Quitar foto/sticker", "Remove photo/sticker", "Remover foto/sticker", "Убрать фото/стикер"],
+  role: ["Rol:", "Role:", "Função:", "Роль:"],
+  administrator: ["Administrador", "Administrator", "Administrador", "Администратор"],
+  referrerRole: ["Referenciador", "Referrer", "Indicador", "Партнёр"],
+  playerRole: ["Jugador", "Player", "Jogador", "Игрок"],
+  yourReferralCodeLabel: ["Tu código de referencia:", "Your referral code:", "Seu código de indicação:", "Ваш реферальный код:"],
+  countryLabel: ["País:", "Country:", "País:", "Страна:"],
+  languageLabel: ["Idioma:", "Language:", "Idioma:", "Язык:"],
+  changeIdHint: ["Puedes cambiar tu ID cuando quieras: tus puntos y tu historial se quedan.\n        Después entra con tu <strong>nuevo ID</strong> y tu misma contraseña.", "You can change your ID anytime: your points and history stay.\n        Then log in with your <strong>new ID</strong> and the same password.", "Você pode trocar seu ID quando quiser: seus pontos e histórico ficam.\n        Depois entre com seu <strong>novo ID</strong> e a mesma senha.", "Вы можете сменить ID в любое время: баллы и история сохранятся.\n        Затем входите по <strong>новому ID</strong> и тому же паролю."],
+  saveId: ["Guardar ID", "Save ID", "Salvar ID", "Сохранить ID"],
+  changeNameHint: ["Puedes cambiar tu nombre cuando quieras: tus puntos no se pierden.", "You can change your name anytime: your points are not lost.", "Você pode trocar seu nome quando quiser: seus pontos não se perdem.", "Вы можете сменить имя в любое время: баллы не пропадут."],
+  saveName: ["Guardar nombre", "Save name", "Salvar nome", "Сохранить имя"],
+  newPassword: ["Nueva contraseña", "New password", "Nova senha", "Новый пароль"],
+  repeatNewPassword: ["Repite tu nueva contraseña", "Repeat your new password", "Repita sua nova senha", "Повторите новый пароль"],
+  changePassword: ["Cambiar contraseña", "Change password", "Trocar senha", "Сменить пароль"],
+  logoutHint: ["Para cerrar sesión abre el menú ☰ Opciones de abajo.", "To log out, open the ☰ Options menu below.", "Para sair, abra o menu ☰ Opções abaixo.", "Чтобы выйти, откройте меню ☰ Опции внизу."],
+  playerLowerFallback: ["jugador", "player", "jogador", "игрок"],
+  pointsOnlyHere: ["🏆 Tus puntos se ven solo aquí dentro de la app,\n      con tu sesión iniciada.", "🏆 Your points are only visible here in the app,\n      while you are logged in.", "🏆 Seus pontos só aparecem aqui dentro do app,\n      com sua sessão iniciada.", "🏆 Ваши баллы видны только здесь, в приложении,\n      когда вы вошли в аккаунт."],
+  balanceHint: ["Cada compra suma el 5% exacto en puntos, sin redondeos.\n      Revisa tus movimientos en ☰ Opciones → Historial y las promociones en Ofertas.\n      En la campana 🔔 te avisamos de ofertas nuevas y de tus puntos.", "Every purchase earns exactly 5% in points, with no rounding.\n      Check your activity in ☰ Options → History and promotions in Offers.\n      In the bell 🔔 we notify you about new offers and your points.", "Cada compra soma exatamente 5% em pontos, sem arredondamentos.\n      Veja seus movimentos em ☰ Opções → Histórico e as promoções em Ofertas.\n      No sino 🔔 avisamos sobre ofertas novas e seus pontos.", "Каждая покупка даёт ровно 5% баллами, без округлений.\n      Смотрите операции в ☰ Опции → История, а акции — в Предложениях.\n      Колокольчик 🔔 сообщит о новых предложениях и ваших баллах."],
+  navReferrals: ["Referencias", "Referrals", "Indicações", "Рефералы"],
+  navPoints: ["Puntos", "Points", "Pontos", "Баллы"],
+  navOffers: ["Ofertas", "Offers", "Ofertas", "Предложения"],
+  navOptions: ["Opciones", "Options", "Opções", "Опции"],
+  navAlerts: ["Avisos", "Alerts", "Avisos", "Уведомления"],
+  notificationsLabel: ["Notificaciones", "Notifications", "Notificações", "Уведомления"],
+  unreadSuffix: [", {count} sin leer", ", {count} unread", ", {count} não lidas", ", {count} непрочитанных"],
+  notifReferralSignupTitle: ["👥 ¡Nuevo referido!", "👥 New referral!", "👥 Novo indicado!", "👥 Новый реферал!"],
+  notifReferralSignupBody: ["{name} se registró usando tu código de referencia. Cuando haga una compra, ganas 2 puntos (2 USD).", "{name} signed up using your referral code. When they make a purchase, you earn 2 points (2 USD).", "{name} se cadastrou usando seu código de indicação. Quando fizer uma compra, você ganha 2 pontos (2 USD).", "{name} зарегистрировался по вашему реферальному коду. Когда он совершит покупку, вы получите 2 балла (2 USD)."],
+  someone: ["Alguien", "Someone", "Alguém", "Кто-то"],
+  notifReferralBonusTitle: ["🎁 ¡Ganaste 2 USD!", "🎁 You earned 2 USD!", "🎁 Você ganhou 2 USD!", "🎁 Вы заработали 2 USD!"],
+  notifReferralBonusBody: ["Un referido tuyo hizo una compra y ganaste 2 USD (2 puntos). Cada punto es equivalente a 1 USD.", "One of your referrals made a purchase and you earned 2 USD (2 points). Each point is worth 1 USD.", "Um indicado seu fez uma compra e você ganhou 2 USD (2 pontos). Cada ponto equivale a 1 USD.", "Ваш реферал совершил покупку, и вы заработали 2 USD (2 балла). Каждый балл равен 1 USD."],
+  notifReferralPaidTitle: ["💵 ¡Ya te pagaron!", "💵 You've been paid!", "💵 Você já foi pago!", "💵 Вам выплатили!"],
+  notifReferralPaidBody: ["Ya te pagaron tus 2 USD de bono por referencia. Se descontaron 2 puntos de tu saldo.", "Your 2 USD referral bonus has been paid. 2 points were deducted from your balance.", "Seu bônus de indicação de 2 USD já foi pago. 2 pontos foram descontados do seu saldo.", "Ваш реферальный бонус 2 USD выплачен. С баланса списано 2 балла."],
+  notifPointsEarnedTitle: ["🏆 ¡Ganaste puntos!", "🏆 You earned points!", "🏆 Você ganhou pontos!", "🏆 Вы получили баллы!"],
+  notifPointsEarnedBody: ["Ganaste {points} puntos por tu compra. Cada punto es equivalente a 1 USD.", "You earned {points} points from your purchase. Each point is worth 1 USD.", "Você ganhou {points} pontos pela sua compra. Cada ponto equivale a 1 USD.", "Вы получили {points} баллов за покупку. Каждый балл равен 1 USD."],
+  notifPointsEarnedBodyGeneric: ["Ganaste puntos por tu compra. Cada punto es equivalente a 1 USD.", "You earned points from your purchase. Each point is worth 1 USD.", "Você ganhou pontos pela sua compra. Cada ponto equivale a 1 USD.", "Вы получили баллы за покупку. Каждый балл равен 1 USD."],
+  notifRedeemedTitle: ["🎁 Puntos utilizados", "🎁 Points used", "🎁 Pontos utilizados", "🎁 Баллы использованы"],
+  notifRedeemedBody: ["Utilizaste {points} puntos.", "You used {points} points.", "Você utilizou {points} pontos.", "Вы использовали {points} баллов."],
+  notifRedeemedBodyGeneric: ["Utilizaste puntos de tu saldo.", "You used points from your balance.", "Você utilizou pontos do seu saldo.", "Вы использовали баллы со своего баланса."],
+  noName: ["Sin nombre", "No name", "Sem nome", "Без имени"],
+  adminPanel: ["🛠️ Panel del administrador", "🛠️ Administrator panel", "🛠️ Painel do administrador", "🛠️ Панель администратора"],
+  accountsAndSales: ["{accounts} cuentas registradas · {sales} ventas recientes", "{accounts} registered accounts · {sales} recent sales", "{accounts} contas registradas · {sales} vendas recentes", "Зарегистрировано аккаунтов: {accounts} · недавних продаж: {sales}"],
+  searchPlayer: ["Buscar jugador por nombre o ID", "Search player by name or ID", "Buscar jogador por nome ou ID", "Поиск игрока по имени или ID"],
+  searchPlaceholder: ["Escribe para filtrar…", "Type to filter…", "Digite para filtrar…", "Введите для фильтра…"],
+  since: ["Desde {date}", "Since {date}", "Desde {date}", "С {date}"],
+  codeLabel: ["🤝 Código:", "🤝 Code:", "🤝 Código:", "🤝 Код:"],
+  referredBadge: ["👥 Referido", "👥 Referred", "👥 Indicado", "👥 Реферал"],
+  makeReferrer: ["🤝 Hacer referenciador", "🤝 Make referrer", "🤝 Tornar indicador", "🤝 Сделать партнёром"],
+  makeReferrerTitle: ["Marcar como referenciador y generar su código", "Mark as referrer and generate their code", "Marcar como indicador e gerar o código", "Отметить как партнёра и создать код"],
+  deleteUser: ["🗑️ Eliminar usuario", "🗑️ Delete user", "🗑️ Excluir usuário", "🗑️ Удалить пользователя"],
+  deleteUserTitle: ["Eliminar usuario inactivo", "Delete inactive user", "Excluir usuário inativo", "Удалить неактивного пользователя"],
+  createReferrerTitle: ["🤝 Crear referenciador", "🤝 Create referrer", "🤝 Criar indicador", "🤝 Создать партнёра"],
+  createReferrerHint: ["Crea la cuenta de tu empleado referenciador. Al guardarla se\n    genera su <strong>código de referencia único de 4 números</strong>. Él entra\n    normal con su ID o su correo y gana <strong>2 puntos</strong> por cada compra\n    de las personas que se registren con su código (cada punto = 1 USD).", "Create your referrer employee's account. When you save it,\n    their <strong>unique 4-digit referral code</strong> is generated. They log in\n    normally with their ID or email and earn <strong>2 points</strong> for every purchase\n    by people who sign up with their code (each point = 1 USD).", "Crie a conta do seu funcionário indicador. Ao salvar,\n    o <strong>código de indicação único de 4 números</strong> é gerado. Ele entra\n    normalmente com ID ou e-mail e ganha <strong>2 pontos</strong> por cada compra\n    das pessoas que se cadastrarem com o código dele (cada ponto = 1 USD).", "Создайте аккаунт сотрудника-партнёра. При сохранении будет создан\n    его <strong>уникальный 4-значный реферальный код</strong>. Он входит\n    как обычно по ID или почте и получает <strong>2 балла</strong> за каждую покупку\n    людей, зарегистрировавшихся по его коду (каждый балл = 1 USD)."],
+  nameInGame: ["Nombre en el juego", "In-game name", "Nome no jogo", "Имя в игре"],
+  theirPlayerIdPlaceholder: ["Su ID exacto dentro del juego", "Their exact in-game ID", "O ID exato dele no jogo", "Его точный ID в игре"],
+  theirEmailPlaceholder: ["Ej. sucorreo@gmail.com", "E.g. theiremail@gmail.com", "Ex. emaildele@gmail.com", "Напр. egopochta@gmail.com"],
+  referrerPassword: ["Contraseña para el referenciador", "Password for the referrer", "Senha para o indicador", "Пароль для партнёра"],
+  passCredentialsHint: ["Pásale su correo o ID, su contraseña y su código. Que guarde\n      bien su contraseña: no se puede recuperar.", "Pass them their email or ID, password, and code. They should keep\n      their password safe: it cannot be recovered.", "Passe o e-mail ou ID, a senha e o código. Ele deve guardar\n      bem a senha: ela não pode ser recuperada.", "Передайте ему почту или ID, пароль и код. Пароль нужно\n      сохранить: восстановить его нельзя."],
+  createReferrerBtn: ["🤝 Crear referenciador y generar código", "🤝 Create referrer and generate code", "🤝 Criar indicador e gerar código", "🤝 Создать партнёра и код"],
+  registerSale: ["🛒 Registrar venta", "🛒 Register sale", "🛒 Registrar venda", "🛒 Зарегистрировать продажу"],
+  playerColon: ["Jugador:", "Player:", "Jogador:", "Игрок:"],
+  balanceColon: ["saldo", "balance", "saldo", "баланс"],
+  saleAmount: ["Monto de la venta en USD", "Sale amount in USD", "Valor da venda em USD", "Сумма продажи в USD"],
+  salePreviewDefault: ["Se acreditará el 5% exacto en puntos, sin redondeos.", "Exactly 5% will be credited in points, with no rounding.", "Serão creditados exatamente 5% em pontos, sem arredondamentos.", "Будет начислено ровно 5% баллами, без округлений."],
+  noteOptional: ["Nota (opcional)", "Note (optional)", "Observação (opcional)", "Примечание (необязательно)"],
+  notePlaceholder: ["Ej. Pack de autos", "E.g. Car pack", "Ex. Pacote de carros", "Напр. Пакет машин"],
+  registerSaleBtn: ["✅ Registrar venta y acreditar puntos", "✅ Register sale and credit points", "✅ Registrar venda e creditar pontos", "✅ Зарегистрировать продажу и начислить баллы"],
+  redeemPoints: ["🎁 Canjear puntos", "🎁 Redeem points", "🎁 Resgatar pontos", "🎁 Списать баллы"],
+  redeemHint: ["Cuando el jugador utilice sus puntos, descuéntalos aquí.\n      Se le avisará en su campana 🔔 y quedará en su historial.\n      Saldo actual: <strong>{balance} pts</strong>\n      (cada punto es equivalente a 1 USD).", "When the player uses their points, deduct them here.\n      They will be notified in their bell 🔔 and it will stay in their history.\n      Current balance: <strong>{balance} pts</strong>\n      (each point is worth 1 USD).", "Quando o jogador usar os pontos, desconte aqui.\n      Ele será avisado no sino 🔔 e ficará no histórico.\n      Saldo atual: <strong>{balance} pts</strong>\n      (cada ponto equivale a 1 USD).", "Когда игрок использует баллы, спишите их здесь.\n      Он получит уведомление 🔔, и запись останется в истории.\n      Текущий баланс: <strong>{balance} балл.</strong>\n      (каждый балл равен 1 USD)."],
+  pointsToRedeem: ["Puntos a canjear (eliminar)", "Points to redeem (remove)", "Pontos a resgatar (remover)", "Баллы к списанию"],
+  reasonOptional: ["Motivo (opcional)", "Reason (optional)", "Motivo (opcional)", "Причина (необязательно)"],
+  reasonPlaceholder: ["Ej. Descuento en pack de autos", "E.g. Discount on car pack", "Ex. Desconto em pacote de carros", "Напр. Скидка на пакет машин"],
+  redeemBtn: ["🎁 Canjear puntos", "🎁 Redeem points", "🎁 Resgatar pontos", "🎁 Списать баллы"],
+  manualAdjust: ["Ajuste manual de puntos (usa negativo para restar)", "Manual points adjustment (use negative to subtract)", "Ajuste manual de pontos (use negativo para subtrair)", "Ручная корректировка баллов (минус — для вычитания)"],
+  adjustReason: ["Motivo del ajuste", "Reason for adjustment", "Motivo do ajuste", "Причина корректировки"],
+  adjustPlaceholder: ["Ej. Corrección de venta", "E.g. Sale correction", "Ex. Correção de venda", "Напр. Исправление продажи"],
+  applyAdjust: ["Aplicar ajuste", "Apply adjustment", "Aplicar ajuste", "Применить корректировку"],
+  tapPlayerHint: ["Toca un jugador de la lista para registrarle una venta\n       o canjearle puntos.", "Tap a player in the list to register a sale\n       or redeem their points.", "Toque em um jogador da lista para registrar uma venda\n       ou resgatar pontos.", "Нажмите на игрока в списке, чтобы зарегистрировать продажу\n       или списать баллы."],
+  recentSales: ["🧾 Ventas recientes", "🧾 Recent sales", "🧾 Vendas recentes", "🧾 Недавние продажи"],
+  noSalesYet: ["Todavía no hay ventas registradas.", "No sales registered yet.", "Ainda não há vendas registradas.", "Продаж пока нет."],
+  cleanupTitle: ["🧹 Limpieza de datos antiguos", "🧹 Old data cleanup", "🧹 Limpeza de dados antigos", "🧹 Очистка старых данных"],
+  cleanupHint: ["Para que la base de datos no se llene, la limpieza es\n    <strong>automática</strong>: notificaciones de más de <strong>1 semana</strong>\n    y ventas y movimientos de más de <strong>2 semanas</strong> se borran solos\n    (la app lo hace una vez al día cuando entras como administrador).\n    Nunca se borran perfiles, saldos ni ligas de referidos.", "To keep the database from filling up, cleanup is\n    <strong>automatic</strong>: notifications older than <strong>1 week</strong>\n    and sales and activity older than <strong>2 weeks</strong> are deleted automatically\n    (the app does it once a day when you log in as administrator).\n    Profiles, balances, and referral links are never deleted.", "Para o banco de dados não encher, a limpeza é\n    <strong>automática</strong>: notificações com mais de <strong>1 semana</strong>\n    e vendas e movimentos com mais de <strong>2 semanas</strong> são apagados sozinhos\n    (o app faz isso uma vez por dia quando você entra como administrador).\n    Perfis, saldos e vínculos de indicação nunca são apagados.", "Чтобы база данных не переполнялась, очистка выполняется\n    <strong>автоматически</strong>: уведомления старше <strong>1 недели</strong>, а также\n    продажи и операции старше <strong>2 недель</strong> удаляются сами\n    (приложение делает это раз в день при входе администратора).\n    Профили, балансы и реферальные связи никогда не удаляются."],
+  cleanupNowBtn: ["🧹 Limpiar datos antiguos ahora", "🧹 Clean up old data now", "🧹 Limpar dados antigos agora", "🧹 Очистить старые данные сейчас"],
+  confirmRedeemLabel: ["Confirmar canje de puntos", "Confirm points redemption", "Confirmar resgate de pontos", "Подтвердить списание баллов"],
+  confirmRedeemTitle: ["🎁 Confirmar canje de puntos", "🎁 Confirm points redemption", "🎁 Confirmar resgate de pontos", "🎁 Подтвердить списание баллов"],
+  currentBalance: ["Saldo actual", "Current balance", "Saldo atual", "Текущий баланс"],
+  resultingBalance: ["Saldo resultante", "Resulting balance", "Saldo resultante", "Итоговый баланс"],
+  reasonColon: ["Motivo:", "Reason:", "Motivo:", "Причина:"],
+  redeemModalHint: ["Al jugador le llegará una notificación 🔔 y el canje\n      quedará en su historial como “Puntos utilizados/canjeados”.", "The player will receive a notification 🔔 and the redemption\n      will stay in their history as “Points used/redeemed”.", "O jogador receberá uma notificação 🔔 e o resgate\n      ficará no histórico como “Pontos usados/resgatados”.", "Игрок получит уведомление 🔔, а списание\n      останется в истории как «Использованные баллы»."],
+  yesRedeem: ["✅ Sí, canjear {points} puntos", "✅ Yes, redeem {points} points", "✅ Sim, resgatar {points} pontos", "✅ Да, списать {points} баллов"],
+  cancel: ["Cancelar", "Cancel", "Cancelar", "Отмена"],
+  redeemApplied: ["🎁 Canje aplicado: −{points} pts a {name}. Saldo: {balance} pts. Ya se le avisó en su campana 🔔.", "🎁 Redemption applied: −{points} pts for {name}. Balance: {balance} pts. They were notified in their bell 🔔.", "🎁 Resgate aplicado: −{points} pts para {name}. Saldo: {balance} pts. Ele já foi avisado no sino 🔔.", "🎁 Списание выполнено: −{points} балл. у {name}. Баланс: {balance} балл. Уведомление отправлено 🔔."],
+  notEnoughPoints: ["El jugador no tiene tantos puntos: no se puede canjear más que su saldo.", "The player doesn't have that many points: you cannot redeem more than their balance.", "O jogador não tem tantos pontos: não é possível resgatar mais que o saldo.", "У игрока нет столько баллов: нельзя списать больше баланса."],
+  pointsGreaterZero: ["Escribe una cantidad de puntos mayor que cero.", "Enter a points amount greater than zero.", "Escreva uma quantidade de pontos maior que zero.", "Введите количество баллов больше нуля."],
+  redeemFailed: ["No se pudo canjear los puntos.", "The points could not be redeemed.", "Não foi possível resgatar os pontos.", "Не удалось списать баллы."],
+  confirmDeleteLabel: ["Confirmar eliminación de usuario", "Confirm user deletion", "Confirmar exclusão de usuário", "Подтвердить удаление пользователя"],
+  deleteUserTitle: ["⚠️ Eliminar usuario", "⚠️ Delete user", "⚠️ Excluir usuário", "⚠️ Удалить пользователя"],
+  deleteUserIntro: ["Vas a eliminar a <strong>{name}</strong>\n      (ID: <strong>{id}</strong>) con saldo de\n      <strong>{balance} puntos</strong>.", "You are about to delete <strong>{name}</strong>\n      (ID: <strong>{id}</strong>) with a balance of\n      <strong>{balance} points</strong>.", "Você vai excluir <strong>{name}</strong>\n      (ID: <strong>{id}</strong>) com saldo de\n      <strong>{balance} pontos</strong>.", "Вы собираетесь удалить <strong>{name}</strong>\n      (ID: <strong>{id}</strong>) с балансом\n      <strong>{balance} баллов</strong>."],
+  deleteUserWarning: ["Se borran su cuenta, sus puntos y todo su historial\n      de ventas y movimientos. <strong>Esto no se puede deshacer.</strong>\n      Su ID de jugador quedará libre para registrarse de nuevo.", "Their account, points, and entire sales and activity history\n      will be deleted. <strong>This cannot be undone.</strong>\n      Their player ID will be free to register again.", "A conta, os pontos e todo o histórico\n      de vendas e movimentos serão apagados. <strong>Isso não pode ser desfeito.</strong>\n      O ID de jogador ficará livre para novo cadastro.", "Аккаунт, баллы и вся история продаж и операций\n      будут удалены. <strong>Это нельзя отменить.</strong>\n      ID игрока освободится для новой регистрации."],
+  confirmWriteExact: ["Para confirmar, escribe su nombre de usuario o su ID exacto", "To confirm, type their username or exact ID", "Para confirmar, escreva o nome de usuário ou o ID exato", "Для подтверждения введите имя пользователя или точный ID"],
+  yesDeleteForever: ["🗑️ Sí, eliminar usuario para siempre", "🗑️ Yes, delete user forever", "🗑️ Sim, excluir usuário para sempre", "🗑️ Да, удалить пользователя навсегда"],
+  userDeleted: ["🗑️ Usuario {name} ({id}) eliminado. Su ID quedó libre.", "🗑️ User {name} ({id}) deleted. Their ID is now free.", "🗑️ Usuário {name} ({id}) excluído. O ID ficou livre.", "🗑️ Пользователь {name} ({id}) удалён. ID освободился."],
+  confirmMismatch: ["La confirmación no coincide con su nombre de usuario ni con su ID. No se borró nada.", "The confirmation doesn't match their username or ID. Nothing was deleted.", "A confirmação não coincide com o nome de usuário nem com o ID. Nada foi apagado.", "Подтверждение не совпадает с именем пользователя или ID. Ничего не удалено."],
+  cannotDeleteAdmin: ["No se puede eliminar a un administrador.", "An administrator cannot be deleted.", "Não é possível excluir um administrador.", "Администратора удалить нельзя."],
+  cannotDeleteSelf: ["No puedes eliminar tu propia cuenta de administrador.", "You cannot delete your own administrator account.", "Você não pode excluir sua própria conta de administrador.", "Нельзя удалить свой собственный аккаунт администратора."],
+  userNotExists: ["Ese usuario ya no existe.", "That user no longer exists.", "Esse usuário não existe mais.", "Этого пользователя больше нет."],
+  deleteFailed: ["No se pudo eliminar el usuario.", "The user could not be deleted.", "Não foi possível excluir o usuário.", "Не удалось удалить пользователя."],
+  linkExpired: ["El enlace ya expiró o no es válido.", "The link has expired or is not valid.", "O link expirou ou não é válido.", "Ссылка истекла или недействительна."],
+  linkInvalid: ["El enlace no es válido.", "The link is not valid.", "O link não é válido.", "Ссылка недействительна."],
+  recoveryUnavailable: ["La recuperación de contraseña no está disponible. Entra con tu contraseña.", "Password recovery is not available. Log in with your password.", "A recuperação de senha não está disponível. Entre com sua senha.", "Восстановление пароля недоступно. Войдите по своему паролю."],
+  referralLinkedWelcome: ["🎉 Tu código de referencia quedó ligado. ¡Bienvenido!", "🎉 Your referral code has been linked. Welcome!", "🎉 Seu código de indicação foi vinculado. Bem-vindo!", "🎉 Ваш реферальный код привязан. Добро пожаловать!"],
+  passwordsMismatch: ["Las contraseñas no coinciden.", "Passwords do not match.", "As senhas não coincidem.", "Пароли не совпадают."],
+  writeUsername: ["Escribe tu nombre de usuario.", "Enter your username.", "Escreva seu nome de usuário.", "Введите имя пользователя."],
+  writePlayerId: ["Escribe tu ID de jugador.", "Enter your player ID.", "Escreva seu ID de jogador.", "Введите ID игрока."],
+  selectCountryError: ["Selecciona tu país.", "Select your country.", "Selecione seu país.", "Выберите свою страну."],
+  referralCodeFormat: ["El código de referencia son 4 números. Revísalo o déjalo vacío si nadie te invitó.", "The referral code is 4 digits. Check it or leave it empty if nobody invited you.", "O código de indicação tem 4 números. Confira ou deixe em branco se ninguém te convidou.", "Реферальный код состоит из 4 цифр. Проверьте его или оставьте пустым, если вас никто не приглашал."],
+  referralValidateFailed: ["No se pudo validar el código de referencia. Inténtalo otra vez en unos minutos.", "The referral code could not be validated. Try again in a few minutes.", "Não foi possível validar o código de indicação. Tente de novo em alguns minutos.", "Не удалось проверить реферальный код. Попробуйте ещё раз через несколько минут."],
+  referralCodeNotExists: ["Ese código de referencia no existe. Revisa los 4 números con la persona que te invitó, o déjalo vacío.", "That referral code does not exist. Check the 4 digits with the person who invited you, or leave it empty.", "Esse código de indicação não existe. Confira os 4 números com quem te convidou, ou deixe em branco.", "Такого реферального кода не существует. Проверьте 4 цифры у пригласившего вас человека или оставьте поле пустым."],
+  writeValidEmail: ["Escribe un correo válido.", "Enter a valid email.", "Escreva um e-mail válido.", "Введите действительную почту."],
+  profileNotLoaded: ["Tu cuenta se creó pero el perfil no cargó. Cierra y vuelve a entrar.", "Your account was created but your profile didn't load. Close and log in again.", "Sua conta foi criada, mas o perfil não carregou. Feche e entre de novo.", "Аккаунт создан, но профиль не загрузился. Закройте и войдите снова."],
+  accountCreatedLinked: ["🎉 ¡Cuenta creada! Quedaste ligado a tu referenciador{name}. ¡Bienvenido!", "🎉 Account created! You are now linked to your referrer{name}. Welcome!", "🎉 Conta criada! Você ficou vinculado ao seu indicador{name}. Bem-vindo!", "🎉 Аккаунт создан! Вы привязаны к своему партнёру{name}. Добро пожаловать!"],
+  welcomeBackLinked: ["🏁 ¡Bienvenido de vuelta! Tu código de referencia quedó ligado.", "🏁 Welcome back! Your referral code has been linked.", "🏁 Bem-vindo de volta! Seu código de indicação foi vinculado.", "🏁 С возвращением! Ваш реферальный код привязан."],
+  accountCreatedWelcome: ["🎉 ¡Cuenta creada! Bienvenido.", "🎉 Account created! Welcome.", "🎉 Conta criada! Bem-vindo.", "🎉 Аккаунт создан! Добро пожаловать."],
+  welcomeBack: ["🏁 ¡Bienvenido de vuelta!", "🏁 Welcome back!", "🏁 Bem-vindo de volta!", "🏁 С возвращением!"],
+  somethingWrong: ["Algo salió mal.", "Something went wrong.", "Algo deu errado.", "Что-то пошло не так."],
+  idAlreadyRegistered: ["Ese ID de jugador ya está registrado. Entra con tu contraseña o revisa que el ID sea exacto.", "That player ID is already registered. Log in with your password or check that the ID is exact.", "Esse ID de jogador já está registrado. Entre com sua senha ou confira se o ID está exato.", "Этот ID игрока уже зарегистрирован. Войдите по паролю или проверьте точность ID."],
+  emailAlreadyRegistered: ["Ese correo ya está registrado. Entra con tu correo y tu contraseña.", "That email is already registered. Log in with your email and password.", "Esse e-mail já está registrado. Entre com seu e-mail e senha.", "Эта почта уже зарегистрирована. Войдите по почте и паролю."],
+  wrongEmailPassword: ["Correo o contraseña incorrectos.", "Incorrect email or password.", "E-mail ou senha incorretos.", "Неверная почта или пароль."],
+  wrongIdPassword: ["ID de jugador o contraseña incorrectos. Revisa que el ID sea exacto.", "Incorrect player ID or password. Check that the ID is exact.", "ID de jogador ou senha incorretos. Confira se o ID está exato.", "Неверный ID игрока или пароль. Проверьте точность ID."],
+  emailNotConfirmed: ["Tu correo todavía no está confirmado. Revisa tu bandeja de entrada y toca el enlace de confirmación.", "Your email is not confirmed yet. Check your inbox and tap the confirmation link.", "Seu e-mail ainda não foi confirmado. Confira sua caixa de entrada e toque no link de confirmação.", "Ваша почта ещё не подтверждена. Проверьте входящие и нажмите ссылку подтверждения."],
+  idAlreadyRegisteredShort: ["Ese ID de jugador ya está registrado. Entra con tu contraseña.", "That player ID is already registered. Log in with your password.", "Esse ID de jogador já está registrado. Entre com sua senha.", "Этот ID игрока уже зарегистрирован. Войдите по паролю."],
+  writeOfferTitle: ["Escribe el título de la oferta.", "Enter the offer title.", "Escreva o título da oferta.", "Введите название предложения."],
+  writeValidPrice: ["Escribe un precio válido en USD, ej. 9.99", "Enter a valid price in USD, e.g. 9.99", "Escreva um preço válido em USD, ex. 9.99", "Введите действительную цену в USD, напр. 9.99"],
+  photoTooBig: ["La foto pesa más de 10 MB. Elige una más ligera.", "The photo is larger than 10 MB. Choose a smaller one.", "A foto tem mais de 10 MB. Escolha uma menor.", "Фото больше 10 МБ. Выберите файл поменьше."],
+  videoTooBig: ["El video pesa más de 50 MB. Elige uno más corto o ligero.", "The video is larger than 50 MB. Choose a shorter or smaller one.", "O vídeo tem mais de 50 MB. Escolha um mais curto ou leve.", "Видео больше 50 МБ. Выберите короче или меньше."],
+  formatNotAllowedMedia: ["Formato no permitido. Usa foto JPG/PNG/WebP/GIF o video MP4/WebM/MOV.", "Format not allowed. Use a JPG/PNG/WebP/GIF photo or MP4/WebM/MOV video.", "Formato não permitido. Use foto JPG/PNG/WebP/GIF ou vídeo MP4/WebM/MOV.", "Формат не разрешён. Используйте фото JPG/PNG/WebP/GIF или видео MP4/WebM/MOV."],
+  offerUpdated: ["✅ Oferta actualizada.", "✅ Offer updated.", "✅ Oferta atualizada.", "✅ Предложение обновлено."],
+  offerPublished: ["🔥 ¡Oferta publicada!", "🔥 Offer published!", "🔥 Oferta publicada!", "🔥 Предложение опубликовано!"],
+  offerSaveFailed: ["No se pudo guardar la oferta.", "The offer could not be saved.", "Não foi possível salvar a oferta.", "Не удалось сохранить предложение."],
+  offerHiddenToast: ["🙈 Oferta oculta para los jugadores.", "🙈 Offer hidden from players.", "🙈 Oferta oculta para os jogadores.", "🙈 Предложение скрыто от игроков."],
+  offerVisibleToast: ["👀 Oferta visible otra vez.", "👀 Offer visible again.", "👀 Oferta visível de novo.", "👀 Предложение снова видно."],
+  offerToggleFailed: ["No se pudo cambiar la oferta.", "The offer could not be changed.", "Não foi possível alterar a oferta.", "Не удалось изменить предложение."],
+  deleteOfferConfirm: ["¿Borrar la oferta \"{title}\"? Esta acción no se puede deshacer.", "Delete the offer \"{title}\"? This cannot be undone.", "Apagar a oferta \"{title}\"? Isso não pode ser desfeito.", "Удалить предложение «{title}»? Это нельзя отменить."],
+  offerDeleted: ["🗑️ Oferta borrada.", "🗑️ Offer deleted.", "🗑️ Oferta apagada.", "🗑️ Предложение удалено."],
+  offerDeleteFailed: ["No se pudo borrar la oferta.", "The offer could not be deleted.", "Não foi possível apagar a oferta.", "Не удалось удалить предложение."],
+  photoProcessFailed: ["No se pudo procesar la foto.", "The photo could not be processed.", "Não foi possível processar a foto.", "Не удалось обработать фото."],
+  choosePhoto: ["Elige una foto de tu galería.", "Choose a photo from your gallery.", "Escolha uma foto da sua galeria.", "Выберите фото из галереи."],
+  formatNotAllowedPhoto: ["Formato no permitido. Usa una foto JPG, PNG o WebP.", "Format not allowed. Use a JPG, PNG, or WebP photo.", "Formato não permitido. Use uma foto JPG, PNG ou WebP.", "Формат не разрешён. Используйте фото JPG, PNG или WebP."],
+  profilePhotoUpdated: ["📸 ¡Foto de perfil actualizada!", "📸 Profile photo updated!", "📸 Foto de perfil atualizada!", "📸 Фото профиля обновлено!"],
+  photoUploadFailed: ["No se pudo subir la foto.", "The photo could not be uploaded.", "Não foi possível enviar a foto.", "Не удалось загрузить фото."],
+  stickerUpdated: ["🎨 ¡Sticker de perfil actualizado!", "🎨 Profile sticker updated!", "🎨 Sticker de perfil atualizado!", "🎨 Стикер профиля обновлён!"],
+  photoStickerRemoved: ["Foto/sticker quitado.", "Photo/sticker removed.", "Foto/sticker removido.", "Фото/стикер убран."],
+  avatarSaveFailed: ["No se pudo guardar el avatar.", "The avatar could not be saved.", "Não foi possível salvar o avatar.", "Не удалось сохранить аватар."],
+  notificationsMarkedRead: ["✅ Notificaciones marcadas como leídas.", "✅ Notifications marked as read.", "✅ Notificações marcadas como lidas.", "✅ Уведомления отмечены как прочитанные."],
+  notificationsMarkFailed: ["No se pudieron marcar como leídas. Inténtalo otra vez.", "They could not be marked as read. Try again.", "Não foi possível marcar como lidas. Tente de novo.", "Не удалось отметить как прочитанные. Попробуйте ещё раз."],
+  offerNoLongerAvailable: ["Esa oferta ya no está disponible, pero aquí están las demás. 🔥", "That offer is no longer available, but here are the others. 🔥", "Essa oferta não está mais disponível, mas aqui estão as outras. 🔥", "Этого предложения больше нет, но вот остальные. 🔥"],
+  usernameUpdated: ["✅ Nombre de usuario actualizado.", "✅ Username updated.", "✅ Nome de usuário atualizado.", "✅ Имя пользователя обновлено."],
+  usernameChangeFailed: ["No se pudo cambiar el nombre.", "The name could not be changed.", "Não foi possível trocar o nome.", "Не удалось сменить имя."],
+  writeNewPlayerId: ["Escribe tu nuevo ID de jugador.", "Enter your new player ID.", "Escreva seu novo ID de jogador.", "Введите новый ID игрока."],
+  idUpdated: ["✅ ID actualizado a {id}. La próxima vez entra con tu nuevo ID y tu misma contraseña.", "✅ ID updated to {id}. Next time log in with your new ID and the same password.", "✅ ID atualizado para {id}. Da próxima vez entre com seu novo ID e a mesma senha.", "✅ ID обновлён: {id}. В следующий раз входите по новому ID и тому же паролю."],
+  idSaved: ["✅ ID guardado.", "✅ ID saved.", "✅ ID salvo.", "✅ ID сохранён."],
+  idTaken: ["Ese ID ya lo tiene otro jugador. Revisa que sea tu ID exacto del juego.", "Another player already has that ID. Check that it is your exact in-game ID.", "Outro jogador já tem esse ID. Confira se é seu ID exato do jogo.", "Этот ID уже у другого игрока. Проверьте, что это ваш точный игровой ID."],
+  idInvalid: ["Ese ID no es válido. Escríbelo tal como aparece en el juego.", "That ID is not valid. Type it exactly as it appears in the game.", "Esse ID não é válido. Escreva como aparece no jogo.", "Этот ID недействителен. Введите его точно как в игре."],
+  idChangeFailed: ["No se pudo cambiar el ID.", "The ID could not be changed.", "Não foi possível trocar o ID.", "Не удалось сменить ID."],
+  passwordUpdated: ["🔐 Contraseña actualizada.", "🔐 Password updated.", "🔐 Senha atualizada.", "🔐 Пароль обновлён."],
+  passwordChangeFailed: ["No se pudo cambiar la contraseña.", "The password could not be changed.", "Não foi possível trocar a senha.", "Не удалось сменить пароль."],
+  salePreview: ["💰 Venta ${amount} USD → se acreditarán {points} puntos exactos (5%).", "💰 Sale ${amount} USD → exactly {points} points will be credited (5%).", "💰 Venda ${amount} USD → serão creditados {points} pontos exatos (5%).", "💰 Продажа ${amount} USD → будет начислено ровно {points} баллов (5%)."],
+  writeValidAmount: ["Escribe un monto válido en USD, ej. 13.50", "Enter a valid amount in USD, e.g. 13.50", "Escreva um valor válido em USD, ex. 13.50", "Введите действительную сумму в USD, напр. 13.50"],
+  saleRegistered: ["✅ Venta registrada: +{points} pts para {name}. Saldo: {balance} pts.", "✅ Sale registered: +{points} pts for {name}. Balance: {balance} pts.", "✅ Venda registrada: +{points} pts para {name}. Saldo: {balance} pts.", "✅ Продажа зарегистрирована: +{points} балл. для {name}. Баланс: {balance} балл."],
+  saleRegisterFailed: ["No se pudo registrar la venta.", "The sale could not be registered.", "Não foi possível registrar a venda.", "Не удалось зарегистрировать продажу."],
+  redeemPreviewWrite: ["Escribe cuántos puntos utilizó el jugador, ej. 2.5", "Enter how many points the player used, e.g. 2.5", "Escreva quantos pontos o jogador utilizou, ex. 2.5", "Введите, сколько баллов использовал игрок, напр. 2.5"],
+  redeemPreviewNotEnough: ["⚠️ No alcanza: su saldo es {balance} pts.", "⚠️ Not enough: their balance is {balance} pts.", "⚠️ Não alcança: o saldo é {balance} pts.", "⚠️ Не хватает: баланс {balance} балл."],
+  redeemPreviewOk: ["🎁 Se eliminarán {points} pts y le quedarán {balance} pts.", "🎁 {points} pts will be removed and they will have {balance} pts left.", "🎁 Serão removidos {points} pts e restarão {balance} pts.", "🎁 Будет списано {points} балл., останется {balance} балл."],
+  pointsGreaterZeroExample: ["Escribe una cantidad de puntos mayor que cero, ej. 2.5", "Enter a points amount greater than zero, e.g. 2.5", "Escreva uma quantidade de pontos maior que zero, ex. 2.5", "Введите количество баллов больше нуля, напр. 2.5"],
+  onlyHasPoints: ["El jugador solo tiene {balance} puntos: no se puede canjear más que su saldo.", "The player only has {balance} points: you cannot redeem more than their balance.", "O jogador só tem {balance} pontos: não é possível resgatar mais que o saldo.", "У игрока только {balance} баллов: нельзя списать больше баланса."],
+  writeValidAdjust: ["Escribe un ajuste válido, ej. 2.5 o -1.25", "Enter a valid adjustment, e.g. 2.5 or -1.25", "Escreva um ajuste válido, ex. 2.5 ou -1.25", "Введите действительную корректировку, напр. 2.5 или -1.25"],
+  adjustApplied: ["🛠️ Ajuste aplicado. Nuevo saldo: {balance} pts.", "🛠️ Adjustment applied. New balance: {balance} pts.", "🛠️ Ajuste aplicado. Novo saldo: {balance} pts.", "🛠️ Корректировка применена. Новый баланс: {balance} балл."],
+  adjustFailed: ["No se pudo aplicar el ajuste.", "The adjustment could not be applied.", "Não foi possível aplicar o ajuste.", "Не удалось применить корректировку."],
+  uploadFileError: ["Error {status} al subir el archivo", "Error {status} uploading the file", "Erro {status} ao enviar o arquivo", "Ошибка {status} при загрузке файла"],
+  examplePrefix: ["Ej.", "E.g.", "Ex.", "Напр."],
+  // __I18N_MORE__
+};
+function t(key, vars) {
+  let entry = I18N[key],
+    text = entry ? entry[LANGS.indexOf(LANG)] ?? entry[0] : key;
+  if (vars)
+    for (let name of Object.keys(vars))
+      text = text.replaceAll(`{${name}}`, String(vars[name] ?? ""));
+  return text;
+}
+function setLanguage(lang, opts = {}) {
+  if (!LANGS.includes(lang)) return;
+  LANG = lang;
+  try {
+    localStorage.setItem(LANG_KEY, lang);
+  } catch {}
+  applyDocumentLanguage();
+  if (opts.persistProfile && U && G) {
+    re("set_profile_locale", {
+      p_country: G.country ?? null,
+      p_language: lang,
+    }).catch(() => {});
+    G = { ...G, language: lang };
+  }
+  if (!opts.skipRender) rerenderPreservingForms();
+}
+// Conserva lo escrito en los formularios al re-renderizar por cambio
+// de idioma o de país.
+function snapshotFormValues() {
+  let values = {};
+  try {
+    document
+      .querySelectorAll("form[id]")
+      .forEach((form) => {
+        let fields = {};
+        form
+          .querySelectorAll("input[name], select[name], textarea[name]")
+          .forEach((field) => {
+            if (field.type === "file") return;
+            fields[field.name] =
+              field.type === "checkbox" ? field.checked : field.value;
+          });
+        values[form.id] = fields;
+      });
+  } catch {}
+  return values;
+}
+function restoreFormValues(values) {
+  try {
+    for (let formId of Object.keys(values ?? {})) {
+      let form = document.getElementById(formId);
+      if (!form) continue;
+      for (let name of Object.keys(values[formId])) {
+        let field = form.querySelector(`[name="${name}"]`);
+        if (!field || field.type === "file") continue;
+        if (field.type === "checkbox") field.checked = !!values[formId][name];
+        else field.value = values[formId][name];
+      }
+    }
+  } catch {}
+}
+function rerenderPreservingForms() {
+  let values = snapshotFormValues();
+  T();
+  restoreFormValues(values);
+}
+function languageSelector() {
+  return `
+  <div class="lang-selector" role="group" aria-label="${t("language")}">
+    <span aria-hidden="true">🌐</span>
+    ${LANGS.map(
+      (lang) => `<button type="button" class="lang-btn ${LANG === lang ? "active" : ""}"
+        data-action="set-lang" data-lang="${lang}" aria-pressed="${LANG === lang}"
+        title="${LANG_NAMES[lang]}">${lang.toUpperCase()}</button>`,
+    ).join("")}
+  </div>`;
+}
+// Países ISO 3166-1 alfa-2. El idioma automático por país:
+// hispanohablantes -> es; BR/PT/AO/MZ/CV/GW/ST/TL/GQ -> pt (GQ es
+// hispanohablante también, queda en es); RU/BY/KZ/KG -> ru
+// (UA/MD/UZ/TJ quedan en inglés por defecto, decisión documentada);
+// el resto -> en.
+var COUNTRY_CODES =
+    "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(
+      " ",
+    ),
+  ES_COUNTRIES = new Set(
+    "AD AR BO CL CO CR CU DO EC ES GQ GT HN MX NI PA PE PR PY SV UY VE".split(" "),
+  ),
+  PT_COUNTRIES = new Set("AO BR CV GW MZ PT ST TL".split(" ")),
+  RU_COUNTRIES = new Set("BY KG KZ RU".split(" "));
+function languageForCountry(code) {
+  code = String(code ?? "").toUpperCase();
+  if (ES_COUNTRIES.has(code)) return "es";
+  if (PT_COUNTRIES.has(code)) return "pt";
+  if (RU_COUNTRIES.has(code)) return "ru";
+  return "en";
+}
+function countryName(code) {
+  code = String(code ?? "").toUpperCase();
+  if (!code) return "";
+  try {
+    return (
+      new Intl.DisplayNames([LANG_LOCALES[LANG]], { type: "region" }).of(
+        code,
+      ) || code
+    );
+  } catch {
+    return code;
+  }
+}
+function flagEmoji(code) {
+  code = String(code ?? "").toUpperCase();
+  if (!/^[A-Z]{2}$/.test(code)) return "🌐";
+  return [...code]
+    .map((c) => String.fromCodePoint(0x1f1e6 + c.charCodeAt(0) - 65))
+    .join("");
+}
+function countryOptions(selected) {
+  let names = null;
+  try {
+    names = new Intl.DisplayNames([LANG_LOCALES[LANG]], { type: "region" });
+  } catch {}
+  return COUNTRY_CODES.map((code) => {
+    let name = code;
+    try {
+      name = names?.of(code) || code;
+    } catch {}
+    return { code, name };
+  })
+    .sort((a, b) => a.name.localeCompare(b.name, LANG_LOCALES[LANG]))
+    .map(
+      ({ code, name }) =>
+        `<option value="${code}" ${code === selected ? "selected" : ""}>${flagEmoji(code)} ${j(name)}</option>`,
+    )
+    .join("");
+}
+function countryField(selected, required = !0) {
+  return `
+      <label>${t("country")}
+        <select name="country" ${required ? "required" : ""} autocomplete="country">
+          <option value="">${t("selectCountry")}</option>
+          ${countryOptions(selected)}
+        </select>
+      </label>`;
+}
+// Notificaciones guardadas en español en la base: se muestran en el
+// idioma actual según su kind. Ofertas y kinds desconocidos conservan
+// el título/cuerpo guardados (contenido del administrador).
+function localizedNotification(r) {
+  let title = r.title ?? "",
+    body = r.body ?? "",
+    amount = (body.match(/(\d+(?:[.,]\d+)?)\s*(?:pts|puntos|points|pontos|балл)/i) || [])[1];
+  if (r.kind === "referral_signup") {
+    let name =
+      (body.match(/^(.+?) se registró usando tu código/) || [])[1] ||
+      t("someone");
+    return {
+      title: t("notifReferralSignupTitle"),
+      body: t("notifReferralSignupBody", { name }),
+    };
+  }
+  if (r.kind === "referral_bonus")
+    return { title: t("notifReferralBonusTitle"), body: t("notifReferralBonusBody") };
+  if (r.kind === "referral_paid")
+    return { title: t("notifReferralPaidTitle"), body: t("notifReferralPaidBody") };
+  if (r.kind === "points_earned")
+    return {
+      title: t("notifPointsEarnedTitle"),
+      body: amount
+        ? t("notifPointsEarnedBody", { points: amount })
+        : t("notifPointsEarnedBodyGeneric"),
+    };
+  if (r.kind === "redemption" || r.kind === "points_redeemed")
+    return {
+      title: t("notifRedeemedTitle"),
+      body: amount
+        ? t("notifRedeemedBody", { points: amount })
+        : t("notifRedeemedBodyGeneric"),
+    };
+  return { title, body };
+}
+function localizedMovementNote(note) {
+  if (/bono por referencia pagado/i.test(note))
+    return t("movementReferralPaid") + ": 2 USD";
+  if (/bono por referencia/i.test(note))
+    return t("movementReferralBonus") + " (+2 " + t("pts") + ")";
+  return note;
+}
+function getPendingLocale() {
+  try {
+    let e = localStorage.getItem(PENDING_LOCALE_KEY);
+    return e ? JSON.parse(e) : null;
+  } catch {
+    return null;
+  }
+}
+function setPendingLocale(country, language, playerId) {
+  try {
+    localStorage.setItem(
+      PENDING_LOCALE_KEY,
+      JSON.stringify({ country, language, player_id: Te(playerId) }),
+    );
+  } catch {}
+}
+function clearPendingLocale() {
+  try {
+    localStorage.removeItem(PENDING_LOCALE_KEY);
+  } catch {}
+}
+// Persiste país/idioma del registro en el perfil (tras signup/login).
+async function applyPendingLocale() {
+  let pending = getPendingLocale();
+  if (!pending?.country || !U || !G) return;
+  if (pending.player_id && Te(G.player_id ?? "") !== pending.player_id)
+    return;
+  try {
+    await re("set_profile_locale", {
+      p_country: pending.country,
+      p_language: pending.language,
+    });
+    G = { ...G, country: pending.country, language: pending.language };
+    clearPendingLocale();
+  } catch {
+    // Pre-SQL v3: queda pendiente y se reintenta en el próximo acceso.
+  }
+}
 function k(e) {
   let a = String(e).trim();
   if (!/^-?\d+(\.\d+)?$/.test(a)) return a;
@@ -792,7 +1438,7 @@ function j(e) {
     .replaceAll('"', "&quot;");
 }
 function Ue(e) {
-  return new Date(e).toLocaleString("es-MX", {
+  return new Date(e).toLocaleString(LANG_LOCALES[LANG], {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -807,73 +1453,73 @@ var Tt = [
   {
     id: "piloto",
     emoji: "\uD83C\uDFCE️",
-    label: "Piloto",
+    labelKey: "stickerPiloto",
     bg: "linear-gradient(135deg,#e10600,#ff2d95)",
   },
   {
     id: "gangster",
     emoji: "\uD83D\uDD76️",
-    label: "Gánster",
+    labelKey: "stickerGangster",
     bg: "linear-gradient(135deg,#111827,#374151)",
   },
   {
     id: "auto",
     emoji: "\uD83D\uDE97",
-    label: "Auto",
+    labelKey: "stickerAuto",
     bg: "linear-gradient(135deg,#0ea5e9,#22d3ee)",
   },
   {
     id: "moto",
     emoji: "\uD83C\uDFCD️",
-    label: "Moto",
+    labelKey: "stickerMoto",
     bg: "linear-gradient(135deg,#7c3aed,#ff2d95)",
   },
   {
     id: "corona",
     emoji: "\uD83D\uDC51",
-    label: "Corona",
+    labelKey: "stickerCorona",
     bg: "linear-gradient(135deg,#f59e0b,#facc15)",
   },
   {
     id: "fuego",
     emoji: "\uD83D\uDD25",
-    label: "Fuego",
+    labelKey: "stickerFuego",
     bg: "linear-gradient(135deg,#ea580c,#e10600)",
   },
   {
     id: "rayo",
     emoji: "⚡",
-    label: "Rayo",
+    labelKey: "stickerRayo",
     bg: "linear-gradient(135deg,#facc15,#f97316)",
   },
   {
     id: "calavera",
     emoji: "\uD83D\uDC80",
-    label: "Calavera",
+    labelKey: "stickerCalavera",
     bg: "linear-gradient(135deg,#1f2937,#000)",
   },
   {
     id: "dinero",
     emoji: "\uD83D\uDCB5",
-    label: "Dinero",
+    labelKey: "stickerDinero",
     bg: "linear-gradient(135deg,#16a34a,#4ade80)",
   },
   {
     id: "diamante",
     emoji: "\uD83D\uDC8E",
-    label: "Diamante",
+    labelKey: "stickerDiamante",
     bg: "linear-gradient(135deg,#06b6d4,#818cf8)",
   },
   {
     id: "trofeo",
     emoji: "\uD83C\uDFC6",
-    label: "Trofeo",
+    labelKey: "stickerTrofeo",
     bg: "linear-gradient(135deg,#eab308,#f59e0b)",
   },
   {
     id: "cohete",
     emoji: "\uD83D\uDE80",
-    label: "Cohete",
+    labelKey: "stickerCohete",
     bg: "linear-gradient(135deg,#312e81,#ff2d95)",
   },
 ];
@@ -885,7 +1531,7 @@ function Ke(e, a = "") {
     return `<span class="avatar ${a}"><img src="${j(e.avatar_url)}" alt="" loading="lazy" /></span>`;
   let n = Nt(e.avatar_sticker);
   if (n)
-    return `<span class="avatar sticker ${a}" style="background:${n.bg}" title="${j(n.label)}">${n.emoji}</span>`;
+    return `<span class="avatar sticker ${a}" style="background:${n.bg}" title="${j(t(n.labelKey))}">${n.emoji}</span>`;
   let r = (e.username || "?").trim().charAt(0).toUpperCase() || "?";
   return `<span class="avatar initial ${a}">${j(r)}</span>`;
 }
@@ -1042,7 +1688,7 @@ async function be(e, a, n, r, s) {
   }
 }
 var kt =
-    "id,role,username,player_id,points_balance:points_balance::text,avatar_url,avatar_sticker,active,created_at,is_referrer,referral_code,referred_by",
+    "id,role,username,player_id,points_balance:points_balance::text,avatar_url,avatar_sticker,active,created_at,is_referrer,referral_code,referred_by,country,language",
   Ft =
     "id,role,username,player_id,points_balance,avatar_url,avatar_sticker,active,created_at";
 async function St() {
@@ -1105,7 +1751,7 @@ async function Kt(e, a, n) {
   if (s.status === 401 && U && (await Rt())) s = await r();
   if (!s.ok) {
     let t = await s.text(),
-      B = `Error ${s.status} al subir el archivo`;
+      B = t("uploadFileError", { status: s.status });
     try {
       let y = JSON.parse(t);
       B = y.message || y.error || B;
@@ -1166,9 +1812,19 @@ function Xe() {
     (e.style.display = a > 0 ? "" : "none"));
 }
 async function oe() {
-  if (((G = await St()), (De = G ? await zt() : []), G))
+  if (((G = await St()), (De = G ? await zt() : []), G)) {
+    await applyPendingLocale();
+    if (
+      G.language &&
+      LANGS.includes(G.language) &&
+      localeAdoptedFor !== G.id &&
+      !getPendingLocale()
+    ) {
+      localeAdoptedFor = G.id;
+      if (G.language !== LANG) setLanguage(G.language, { skipRender: !0 });
+    }
     (await Ut(), await gt());
-  else ce = [];
+  } else ce = [];
   if (G?.role === "admin") (await va(), maybeAutoCleanup());
   if (G?.is_referrer) await loadReferralStats();
   else referralStats = null;
@@ -1179,10 +1835,7 @@ var REFERRAL_LINK = "https://botitas-sp.github.io/madout2-loyalty/",
   PENDING_REFERRAL_KEY = "madout2-pending-referral-v1",
   LAST_CLEANUP_KEY = "madout2-last-cleanup-v1";
 function referralShareText(code) {
-  return `🏎️ ¡Hola! Te invito a comprar ofertas de MadOut2 más baratas que en el juego, con puntos de regalo en cada compra. 🎁
-Regístrate aquí: ${REFERRAL_LINK}
-Al crear tu cuenta pon mi código de referencia: ${code}
-⚠️ Guarda bien tu contraseña, porque no se puede recuperar.`;
+  return t("shareText", { link: REFERRAL_LINK, code });
 }
 var REFERRAL_MESSAGE_KEY = "madout2-referral-message-v1";
 function referralMessageKey() {
@@ -1281,8 +1934,8 @@ async function linkPendingReferral() {
     clearPendingReferral();
     return {
       error: /self_referral/i.test(msg)
-        ? "No puedes usar tu propio código de referencia."
-        : "Tu cuenta quedó creada, pero el código de referencia no se pudo ligar.",
+        ? t("selfReferralError")
+        : t("referralLinkFailed"),
     };
   }
 }
@@ -1293,43 +1946,38 @@ function referralCard() {
     <section class="card balance-card">
       <img class="logo-botitasof balance-logo animated" src="${je}" alt="botitasof" />
       <div class="balance-avatar">${Ke(G, "large")}</div>
-      <p class="muted">Hola, <strong>${j(G.username || "referenciador")}</strong> 👋
-      <span class="badge">REFERENCIADOR</span></p>
-      <div class="balance">${k(G.points_balance)}<span> puntos</span></div>
-      <p class="point-value big">💵 Cada punto es equivalente a 1 USD</p>
-      <p class="hint">Ganas <strong>2 puntos</strong> por cada compra que haga
-      una persona que se haya registrado con tu código de referencia.
-      Cada punto es equivalente a 1 USD, igual que los jugadores.</p>
-      <p class="muted">Tu código de referencia:</p>
+      <p class="muted">${t("hello")} <strong>${j(G.username || t("referrerFallback"))}</strong> 👋
+      <span class="badge">${t("referrerBadge")}</span></p>
+      <div class="balance">${k(G.points_balance)}<span> ${t("points")}</span></div>
+      <p class="point-value big">${t("pointValue")}</p>
+      <p class="hint">${t("referralEarnHint")}</p>
+      <p class="muted">${t("yourReferralCode")}</p>
       <div class="referral-code">${j(code)}</div>
-      <label style="text-align:left">Tu mensaje de invitación
+      <label style="text-align:left">${t("yourInviteMessage")}
         <textarea id="referral-message" rows="6" maxlength="1000">${j(message)}</textarea>
       </label>
-      <p class="hint">Puedes modificar el mensaje a tu manera: se guarda solo
-      en este dispositivo y es el que se envía al compartir.</p>
-      <button class="secondary" data-action="reset-referral-message">↩️ Restablecer mensaje</button>
-      <button class="primary" data-action="share-referral">📤 Compartir código</button>
-      <button class="wa-button referral-wa" data-action="share-referral-whatsapp">📲 Compartir por WhatsApp</button>
-      <button class="secondary" data-action="copy-referral">📋 Copiar mensaje</button>
+      <p class="hint">${t("inviteMessageHint")}</p>
+      <button class="secondary" data-action="reset-referral-message">${t("resetMessage")}</button>
+      <button class="primary" data-action="share-referral">${t("shareCode")}</button>
+      <button class="wa-button referral-wa" data-action="share-referral-whatsapp">${t("shareWhatsapp")}</button>
+      <button class="secondary" data-action="copy-referral">${t("copyMessage")}</button>
       <ul class="list referral-stats">
-        <li class="row"><span>👥 Personas referidas</span>
+        <li class="row"><span>${t("referredPeople")}</span>
           <strong>${referralStats ? referralStats.referred_count : "—"}</strong></li>
-        <li class="row"><span>🎁 Bonos ganados</span>
+        <li class="row"><span>${t("bonusesEarned")}</span>
           <strong>${referralStats ? referralStats.bonuses_count : "—"}</strong></li>
-        <li class="row"><span>🏆 Puntos ganados por referencias</span>
-          <strong>${referralStats ? k(String(referralStats.total_bonus_points)) : "—"} pts</strong></li>
+        <li class="row"><span>${t("referralPointsEarned")}</span>
+          <strong>${referralStats ? k(String(referralStats.total_bonus_points)) : "—"} ${t("pts")}</strong></li>
         ${
           referralStats?.pending_bonus_points != null
-            ? `<li class="row"><span>⏳ Pendiente por cobrar</span>
-          <strong>${k(String(referralStats.pending_bonus_points))} pts (${k(String(referralStats.pending_bonus_points))} USD)</strong></li>
-        <li class="row"><span>💵 Ya pagado</span>
-          <strong>${k(String(referralStats.paid_bonus_points ?? 0))} pts (${k(String(referralStats.paid_bonus_points ?? 0))} USD)</strong></li>`
+            ? `<li class="row"><span>${t("pendingToCollect")}</span>
+          <strong>${k(String(referralStats.pending_bonus_points))} ${t("pts")} (${k(String(referralStats.pending_bonus_points))} USD)</strong></li>
+        <li class="row"><span>${t("alreadyPaid")}</span>
+          <strong>${k(String(referralStats.paid_bonus_points ?? 0))} ${t("pts")} (${k(String(referralStats.paid_bonus_points ?? 0))} USD)</strong></li>`
             : ""
         }
       </ul>
-      <p class="hint">Comparte tu código: cuando tus referidos compren,
-      tus 2 puntos se suman solos y te avisamos en la campana 🔔.
-      Revisa tus movimientos en ☰ Opciones → Historial y las promociones en Ofertas.</p>
+      <p class="hint">${t("referralShareHint")}</p>
     </section>`;
 }
 async function shareReferral() {
@@ -1339,7 +1987,7 @@ async function shareReferral() {
   if (navigator.share) {
     try {
       await navigator.share({
-        title: "MadOut2 by botitasof — Puntos y ofertas",
+        title: t("shareTitle"),
         text,
         url: REFERRAL_LINK,
       });
@@ -1368,23 +2016,23 @@ function resetReferralMessage() {
   clearReferralMessage();
   let area = document.getElementById("referral-message");
   if (area && code) area.value = referralShareText(code);
-  b("↩️ Mensaje restablecido al de por defecto.");
+  b(t("messageReset"));
 }
 async function copyReferralCode() {
   let code = G?.referral_code ?? referralStats?.referral_code;
   if (!code) return;
   try {
     await navigator.clipboard.writeText(currentReferralMessage(code));
-    b("📋 Mensaje de invitación copiado. ¡Compártelo con tus referidos!");
+    b(t("messageCopied"));
   } catch {
-    b(`Tu código de referencia es ${code}.`, !0);
+    b(t("yourCodeIs", { code }), !0);
   }
 }
 function referralSetupError(msg) {
   return /admin_make_referrer|admin_cleanup_old_data|check_referral_code|link_referral|admin_referral_bonuses|admin_pay_referral_bonus|schema cache/i.test(
     msg,
   )
-    ? "Todavía falta activar esta función en Supabase: corre el archivo referenciadores-v2.sql en el SQL Editor."
+    ? t("setupMissing", { file: "referenciadores-v2.sql" })
     : null;
 }
 async function makeReferrer(id) {
@@ -1393,16 +2041,14 @@ async function makeReferrer(id) {
     ne(!0);
     let e = await re("admin_make_referrer", { p_profile_id: id });
     await oe();
-    b(
-      `🤝 ${e.username} ya es referenciador. Su código de referencia es ${e.referral_code}: pásaselo para que lo comparta.`,
-    );
+    b(t("nowReferrer", { name: e.username, code: e.referral_code }));
   } catch (err) {
     let msg = err instanceof Error ? err.message : "";
     b(
       referralSetupError(msg) ??
         (/cannot_make_admin_referrer/i.test(msg)
-          ? "Un administrador no puede ser referenciador."
-          : msg || "No se pudo crear el referenciador."),
+          ? t("adminCannotReferrer")
+          : msg || t("makeReferrerFailed")),
       !0,
     );
   } finally {
@@ -1415,29 +2061,33 @@ async function createReferrer(form) {
     username = String(data.get("username") ?? "").trim(),
     playerId = String(data.get("player_id") ?? "").trim(),
     email = String(data.get("email") ?? "").trim().toLowerCase(),
+    country = String(data.get("country") ?? "").trim().toUpperCase(),
     password = String(data.get("password") ?? "");
   if (username.length < 2) {
-    b("Escribe el nombre en el juego del referenciador.", !0);
+    b(t("writeReferrerName"), !0);
     return;
   }
   if (!Te(playerId)) {
-    b("Escribe el ID de jugador del referenciador.", !0);
+    b(t("writeReferrerId"), !0);
     return;
   }
   if (!validEmail(email)) {
-    b("Escribe un correo válido para el referenciador.", !0);
+    b(t("writeReferrerEmail"), !0);
     return;
   }
   if (password.length < 6) {
-    b("La contraseña debe tener al menos 6 caracteres.", !0);
+    b(t("passwordMin"), !0);
     return;
   }
+  if (!COUNTRY_CODES.includes(country)) {
+    b(t("selectCountryError"), !0);
+    return;
+  }
+  createReferrerCountry = country;
   try {
     ne(!0);
     if (await Ct(playerId))
-      throw Error(
-        "Ese ID de jugador ya está registrado. Si ya tiene cuenta, márcalo con el botón «Hacer referenciador» en la lista.",
-      );
+      throw Error(t("idAlreadyRegisteredMark"));
     // Alta directa sin tocar la sesión del administrador: no se guarda
     // ninguna sesión nueva, el admin sigue dentro de su cuenta.
     let r = await ge(
@@ -1447,31 +2097,49 @@ async function createReferrer(form) {
         body: JSON.stringify({
           email,
           password,
-          data: { account_type: "player", username, player_id: playerId },
+          data: {
+            account_type: "player",
+            username,
+            player_id: playerId,
+            country,
+            language: languageForCountry(country),
+          },
         }),
       },
       !1,
     );
     if (r?.user && (!r.user.identities || r.user.identities.length === 0))
-      throw Error("Ese correo ya está registrado con otra cuenta.");
+      throw Error(t("emailAlreadyOther"));
     await oe();
     let profile = Ae.find((n) => Te(n.player_id ?? "") === Te(playerId));
     if (!profile) {
-      b(
-        `✅ Cuenta de ${username} creada. Su perfil todavía no aparece (puede faltar confirmar su correo); cuando aparezca en la lista, márcalo con «Hacer referenciador» para generar su código.`,
-      );
+      b(t("accountCreatedProfilePending", { name: username }));
       return;
     }
     try {
+      try {
+        await re("admin_set_profile_locale", {
+          p_profile_id: profile.id,
+          p_country: country,
+          p_language: languageForCountry(country),
+        });
+      } catch {}
       let e = await re("admin_make_referrer", { p_profile_id: profile.id });
       await oe();
       b(
-        `🤝 Referenciador creado: ${username} (ID ${playerId}). Su código de referencia es ${e.referral_code}. Pásale su correo o ID, su contraseña y su código.`,
+        t("referrerCreated", {
+          name: username,
+          id: playerId,
+          code: e.referral_code,
+        }),
       );
     } catch (err) {
       let msg = err instanceof Error ? err.message : "";
       b(
-        `✅ Cuenta de ${username} creada, pero no se pudo generar su código: ${referralSetupError(msg) ?? msg}`,
+        t("accountCreatedCodeFailed", {
+          name: username,
+          error: referralSetupError(msg) ?? msg,
+        }),
         !0,
       );
     }
@@ -1479,12 +2147,12 @@ async function createReferrer(form) {
     let msg = err instanceof Error ? err.message : "";
     b(
       /user already registered|already been registered|email.*already/i.test(msg)
-        ? "Ese correo ya está registrado con otra cuenta."
+        ? t("emailAlreadyOther")
         : /invalid email|unable to validate email/i.test(msg)
-          ? "Escribe un correo válido para el referenciador."
+          ? t("writeReferrerEmail")
           : /password/i.test(msg)
-            ? "La contraseña debe tener al menos 6 caracteres."
-            : msg || "No se pudo crear el referenciador.",
+            ? t("passwordMin")
+            : msg || t("makeReferrerFailed"),
       !0,
     );
   } finally {
@@ -1504,7 +2172,7 @@ async function loadAdminBonuses(referrerId) {
     let msg = err instanceof Error ? err.message : "";
     adminBonusesError =
       referralSetupError(msg) ??
-      "No se pudieron cargar los bonos de este referenciador.";
+      t("bonusesLoadFailed");
   }
   if (adminBonusesFor === referrerId) T();
 }
@@ -1513,7 +2181,7 @@ async function payReferralBonus(bonusId) {
   let bonus = (adminBonuses ?? []).find((n) => n.id === bonusId);
   if (
     !window.confirm(
-      `¿Confirmas que ya le pagaste ${k(String(bonus?.points ?? 2))} USD a este referenciador?\n\nSe le descontarán ${k(String(bonus?.points ?? 2))} puntos de su saldo y le llegará la notificación de pago.`,
+      t("confirmPayBonus", { amount: k(String(bonus?.points ?? 2)) }),
     )
   )
     return;
@@ -1523,17 +2191,21 @@ async function payReferralBonus(bonusId) {
     await oe();
     if (adminBonusesFor) await loadAdminBonuses(adminBonusesFor);
     b(
-      `💵 Bono pagado: ${k(String(e.points))} USD a ${e.referrer_username}. Su saldo quedó en ${k(String(e.new_balance))} pts y ya se le avisó en su campana 🔔.`,
+      t("bonusPaidToast", {
+        amount: k(String(e.points)),
+        name: e.referrer_username,
+        balance: k(String(e.new_balance)),
+      }),
     );
   } catch (err) {
     let msg = err instanceof Error ? err.message : "";
     b(
       referralSetupError(msg) ??
         (/already_paid/i.test(msg)
-          ? "Ese bono ya estaba marcado como pagado."
+          ? t("bonusAlreadyPaid")
           : /insufficient_balance/i.test(msg)
-            ? "El referenciador no tiene saldo suficiente para descontar este bono (quizá ya canjeó sus puntos). No se marcó como pagado."
-            : msg || "No se pudo marcar el bono como pagado."),
+            ? t("bonusInsufficient")
+            : msg || t("bonusPayFailed")),
       !0,
     );
   } finally {
@@ -1544,40 +2216,38 @@ function adminBonusesSection(e) {
   if (!e?.is_referrer) return "";
   let body;
   if (adminBonusesFor !== e.id || (adminBonuses === null && !adminBonusesError))
-    body = '<p class="muted">Cargando bonos…</p>';
+    body = `<p class="muted">${t("loadingBonuses")}</p>`;
   else if (adminBonusesError)
     body = `<p class="notice">${j(adminBonusesError)}</p>`;
   else if (!adminBonuses.length)
     body =
-      '<p class="muted">Todavía no tiene bonos. Cuando un referido suyo compre, aquí aparecerá su bono de 2 puntos (2 USD) para que lo marques como pagado.</p>';
+      `<p class="muted">${t("noBonusesYet")}</p>`;
   else
     body = `<ul class="list">${adminBonuses
       .map(
         (n) => `
       <li class="row">
         <div class="row-main">
-          <strong>+${k(String(n.points))} pts (${k(String(n.points))} USD)</strong>
-          <span class="muted"> · compra de ${j(n.buyer_username || "un referido")}</span>
+          <strong>+${k(String(n.points))} ${t("pts")} (${k(String(n.points))} USD)</strong>
+          <span class="muted"> · ${t("purchaseOf", { name: j(n.buyer_username || t("aReferral")) })}</span>
           <div class="muted small">${Ue(n.created_at)} · ${
             n.paid_at
-              ? `💵 Pagado el ${Ue(n.paid_at)}`
-              : "⏳ Pendiente por pagar"
+              ? t("paidOn", { date: Ue(n.paid_at) })
+              : t("pendingPayment")
           }</div>
         </div>
         ${
           n.paid_at
-            ? '<span class="badge">PAGADO</span>'
-            : `<button class="secondary" data-action="pay-referral-bonus" data-id="${n.id}" ${R ? "disabled" : ""}>💵 Ya le pagué $${k(String(n.points))}</button>`
+            ? `<span class="badge">${t("paidBadge")}</span>`
+            : `<button class="secondary" data-action="pay-referral-bonus" data-id="${n.id}" ${R ? "disabled" : ""}>${t("iPaidHim", { amount: k(String(n.points)) })}</button>`
         }
       </li>`,
       )
       .join("")}</ul>`;
   return `
   <section class="card">
-    <h2>🤝 Bonos por referencia de ${j(e.username || "referenciador")}</h2>
-    <p class="hint">Cada bono es de <strong>2 puntos (2 USD)</strong>. Cuando le
-    pagues en efectivo o transferencia, márcalo aquí: se le descuentan los
-    puntos y le llega la notificación de pago 🔔.</p>
+    <h2>${t("bonusesOf", { name: j(e.username || t("referrerFallback")) })}</h2>
+    <p class="hint">${t("bonusesHint")}</p>
     ${body}
   </section>`;
 }
@@ -1601,7 +2271,7 @@ async function cleanupNow() {
   if (G?.role !== "admin") return;
   if (
     !window.confirm(
-      "¿Limpiar datos antiguos ahora?\n\nSe borran las notificaciones de más de 1 semana y las ventas y movimientos de más de 2 semanas.\nNo se borran perfiles, saldos ni ligas de referidos.\n\nEsto no se puede deshacer.",
+      t("cleanupConfirm"),
     )
   )
     return;
@@ -1616,11 +2286,15 @@ async function cleanupNow() {
     } catch {}
     await oe();
     b(
-      `🧹 Limpieza lista: ${e.notifications_deleted} notificaciones, ${e.sales_deleted} ventas y ${e.movements_deleted} movimientos antiguos borrados.`,
+      t("cleanupDone", {
+        notifications: e.notifications_deleted,
+        sales: e.sales_deleted,
+        movements: e.movements_deleted,
+      }),
     );
   } catch (err) {
     let msg = err instanceof Error ? err.message : "";
-    b(referralSetupError(msg) ?? (msg || "No se pudo limpiar."), !0);
+    b(referralSetupError(msg) ?? (msg || t("cleanupFailed")), !0);
   } finally {
     ((R = !1), T());
   }
@@ -1889,14 +2563,14 @@ function Ge(e) {
 }
 function _t() {
   return `
-  <div class="audio-controls" role="group" aria-label="Música y efectos de sonido">
+  <div class="audio-controls" role="group" aria-label="${t("audioGroup")}">
     <button type="button" id="music-toggle" class="audio-btn ${le ? "on" : ""}"
-            aria-pressed="${le}" title="Música temática gánster">
-      \uD83C\uDFB5 Música ${le ? "▶️" : "⏸️"}
+            aria-pressed="${le}" title="${t("musicTitle")}">
+      \uD83C\uDFB5 ${t("music")} ${le ? "▶️" : "⏸️"}
     </button>
     <button type="button" id="sfx-toggle" class="audio-btn ${Ee ? "on" : ""}"
-            aria-pressed="${Ee}" title="Efectos de sonido">
-      \uD83D\uDD0A Efectos ${Ee ? "✅" : "\uD83D\uDD07"}
+            aria-pressed="${Ee}" title="${t("effectsTitle")}">
+      \uD83D\uDD0A ${t("effects")} ${Ee ? "✅" : "\uD83D\uDD07"}
     </button>
   </div>`;
 }
@@ -1905,20 +2579,18 @@ function $t() {
   if (e)
     ((e.className = `audio-btn ${le ? "on" : ""}`),
       e.setAttribute("aria-pressed", String(le)),
-      (e.innerHTML = `\uD83C\uDFB5 Música ${le ? "▶️" : "⏸️"}`));
+      (e.innerHTML = `\uD83C\uDFB5 ${t("music")} ${le ? "▶️" : "⏸️"}`));
   let a = document.getElementById("sfx-toggle");
   if (a)
     ((a.className = `audio-btn ${Ee ? "on" : ""}`),
       a.setAttribute("aria-pressed", String(Ee)),
-      (a.innerHTML = `\uD83D\uDD0A Efectos ${Ee ? "✅" : "\uD83D\uDD07"}`));
+      (a.innerHTML = `\uD83D\uDD0A ${t("effects")} ${Ee ? "✅" : "\uD83D\uDD07"}`));
 }
 function ea() {
   if (
     (document.getElementById("music-toggle")?.addEventListener("click", () => {
       if ((ja(!le), le))
-        b(
-          "\uD83C\uDFB5 Música gánster activada. Tócala otra vez para pausarla.",
-        );
+        b(t("musicOn"));
     }),
     document
       .getElementById("sfx-toggle")
@@ -1952,8 +2624,9 @@ function qe(e = !0) {
   return `
   <header class="hero">
     <img class="logo-madout2" src="${Ve}" alt="MadOut2" />
-    <p class="hero-points">Gana el <strong>5%</strong> de cada compra en puntos<br />
-    <span class="point-value">\uD83D\uDCB5 Cada punto es equivalente a 1 USD</span></p>
+    <p class="hero-points">${t("heroPoints")}<br />
+    <span class="point-value">${t("pointValue")}</span></p>
+    ${languageSelector()}
     ${e ? _t() : ""}
     <div class="hero-brand">
       <img class="logo-botitasof animated" src="${je}" alt="botitasof" />
@@ -1966,18 +2639,18 @@ function Je() {
   <footer class="foot">
     <img class="logo-botitasof small animated" src="${je}" alt="botitasof" />
     <p>MadOut2 · by <strong>botitasof</strong><br />
-    Tus puntos se acreditan con el 5% exacto de cada compra, sin redondeos.<br />
-    Cada punto es equivalente a 1 USD.</p>
+    ${t("footerText")}</p>
   </footer>`;
 }
-function pwField(name, label, autocomplete, placeholder = "Mínimo 6 caracteres") {
+function pwField(name, label, autocomplete, placeholder) {
+  placeholder = placeholder ?? t("minChars");
   return `
       <label>${label}
         <span class="password-wrap">
           <input name="${name}" type="password" required minlength="6"
                  autocomplete="${autocomplete}" placeholder="${placeholder}" />
           <button type="button" class="password-toggle" data-action="toggle-password"
-                  aria-label="Mostrar contraseña" aria-pressed="false">👁️ Mostrar</button>
+                  aria-label="${t("showPassword")}" aria-pressed="false">${t("show")}</button>
         </span>
       </label>`;
 }
@@ -1989,67 +2662,66 @@ function Ta(e, a) {
   return `
   ${qe()}
   <main class="card">
-    <div class="tabs" role="tablist" aria-label="Entrar o crear cuenta">
-      <button type="button" data-action="tab" data-tab="login" class="${a === "login" ? "active" : ""}">Entrar</button>
-      <button type="button" data-action="tab" data-tab="register" class="${a === "register" ? "active" : ""}">Crear cuenta</button>
+    <div class="tabs" role="tablist" aria-label="${t("authTabsLabel")}">
+      <button type="button" data-action="tab" data-tab="login" class="${a === "login" ? "active" : ""}">${t("loginTab")}</button>
+      <button type="button" data-action="tab" data-tab="register" class="${a === "register" ? "active" : ""}">${t("registerTab")}</button>
     </div>
-    <div class="tabs auth-method" role="tablist" aria-label="Cómo quieres ${a === "register" ? "registrarte" : "entrar"}">
-      <button type="button" data-action="auth-method" data-method="id" class="${byEmail ? "" : "active"}">🎮 Con ID de jugador</button>
-      <button type="button" data-action="auth-method" data-method="email" class="${byEmail ? "active" : ""}">📧 Con correo</button>
+    <div class="tabs auth-method" role="tablist" aria-label="${a === "register" ? t("howRegister") : t("howLogin")}">
+      <button type="button" data-action="auth-method" data-method="id" class="${byEmail ? "" : "active"}">${t("withPlayerId")}</button>
+      <button type="button" data-action="auth-method" data-method="email" class="${byEmail ? "active" : ""}">${t("withEmail")}</button>
     </div>
     ${authError ? `<p class="notice error-box">${j(authError)}</p>` : ""}
-    ${a === "register" ? `<p class="notice">⚠️ <strong>Importante:</strong> guarda y recuerda bien tu contraseña, porque no se puede recuperar si la olvidas.</p>` : ""}
+    ${a === "register" ? `<p class="notice">⚠️ <strong>${t("important")}</strong> ${t("savePasswordWarning")}</p>` : ""}
     <form id="auth-form" data-method="${byEmail ? "email" : "id"}" data-tab="${a}">
       ${
         a === "register"
           ? `
-      <label>Nombre de usuario en el juego
+      <label>${t("usernameLabel")}
         <input name="username" required minlength="2" maxlength="40" autocomplete="nickname"
-               placeholder="Ej. PilotoNocturno07" />
+               placeholder="${t("usernamePlaceholder")}" />
       </label>`
           : ""
       }
+      ${a === "register" ? countryField(regCountry) : ""}
       ${
         a === "register" || !byEmail
           ? `
-      <label>ID de jugador
+      <label>${t("playerIdLabel")}
         <input name="player_id" required maxlength="32" autocomplete="username"
-               placeholder="Tu ID exacto dentro del juego" />
+               placeholder="${t("playerIdPlaceholder")}" />
       </label>`
           : ""
       }
       ${
         byEmail
           ? `
-      <label>Correo electrónico
+      <label>${t("emailLabel")}
         <input name="email" type="email" required autocomplete="email"
-               placeholder="Ej. tucorreo@gmail.com" />
+               placeholder="${t("emailPlaceholder")}" />
       </label>`
           : ""
       }
-      ${pwField("password", a === "register" ? "Crea tu contraseña" : "Contraseña", a === "register" ? "new-password" : "current-password")}
+      ${pwField("password", a === "register" ? t("createPassword") : t("password"), a === "register" ? "new-password" : "current-password")}
       ${
         a === "register"
           ? `
-      ${pwField("password2", "Repite tu contraseña", "new-password")}
-      <label>Código de referencia (opcional)
+      ${pwField("password2", t("repeatPassword"), "new-password")}
+      <label>${t("referralCodeOptional")}
         <input name="referral_code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"
-               autocomplete="off" placeholder="Ej. 4821" />
+               autocomplete="off" placeholder="${t("referralCodePlaceholder")}" />
       </label>
-      <p class="hint">Si alguien te invitó a comprar aquí, escribe su código de
-      referencia de 4 números: es el código de la persona que te invitó.
-      Si nadie te invitó, déjalo vacío.</p>
+      <p class="hint">${t("referralCodeHint")}</p>
       ${
         byEmail
-          ? `<p class="hint">Tu ID de jugador sigue siendo necesario para identificarte en el juego y acreditarte tus puntos. Con tu correo podrás entrar a tu cuenta.</p>`
-          : `<p class="hint">Solo necesitas tu nombre de usuario y tu ID de jugador. Guarda bien tu contraseña: con tu ID y tu contraseña entras a ver tus puntos.</p>`
+          ? `<p class="hint">${t("registerEmailHint")}</p>`
+          : `<p class="hint">${t("registerIdHint")}</p>`
       }`
           : byEmail
-            ? `<p class="hint">Entra con el correo con el que te registraste. El administrador también entra por aquí con su correo.</p>`
-            : `<p class="hint">Entra con tu ID de jugador exacto y tu contraseña.</p>`
+            ? `<p class="hint">${t("loginEmailHint")}</p>`
+            : `<p class="hint">${t("loginIdHint")}</p>`
       }
       <button class="primary" type="submit" ${R ? "disabled" : ""}>
-        ${R ? "Conectando…" : a === "register" ? "🎮 Crear mi cuenta" : "🏁 Entrar"}
+        ${R ? t("connecting") : a === "register" ? t("createMyAccount") : t("enter")}
       </button>
     </form>
   </main>
@@ -2060,13 +2732,13 @@ function Na(e) {
   return `
   <li class="row ${Ie?.type === "movement" && Ie.id === e.id ? "target-highlight" : ""}" id="movement-${e.id}" data-movement-id="${e.id}">
     <div class="row-main">
-      <strong>${/bono por referencia pagado/i.test(e.note ?? "") ? "💵 Bono por referencia pagado" : e.kind === "sale" ? "\uD83D\uDED2 Compra" : e.kind === "redemption" ? "\uD83C\uDF81 Puntos utilizados/canjeados" : /bono por referencia/i.test(e.note ?? "") ? "🎁 Bono por referencia" : "\uD83D\uDEE0️ Ajuste"}</strong>
-      ${e.note ? `<span class="muted"> · ${j(e.note)}</span>` : ""}
+      <strong>${/bono por referencia pagado/i.test(e.note ?? "") ? t("movementReferralPaid") : e.kind === "sale" ? t("movementSale") : e.kind === "redemption" ? t("movementRedemption") : /bono por referencia/i.test(e.note ?? "") ? t("movementReferralBonus") : t("movementAdjustment")}</strong>
+      ${e.note ? `<span class="muted"> · ${j(localizedMovementNote(e.note))}</span>` : ""}
       <div class="muted small">${Ue(e.created_at)}</div>
     </div>
     <div class="amount ${a ? "pos" : "neg"}">
-      ${a ? "+" : ""}${k(e.delta)} pts
-      <div class="muted small">saldo ${k(e.balance_after)}</div>
+      ${a ? "+" : ""}${k(e.delta)} ${t("pts")}
+      <div class="muted small">${t("balance")} ${k(e.balance_after)}</div>
     </div>
   </li>`;
 }
@@ -2074,7 +2746,7 @@ function Ra() {
   let e = Gt.replace(/\D/g, "");
   if (!e) return null;
   let a = encodeURIComponent(
-    "¡Hola botitasof! Vengo de la app de MadOut2 y quiero preguntar por el precio y la disponibilidad de una oferta. \uD83C\uDFCE️",
+    t("waAskOffer"),
   );
   return `https://wa.me/${e}?text=${a}`;
 }
@@ -2082,10 +2754,13 @@ function ka(e) {
   let a = Gt.replace(/\D/g, "");
   if (!a) return null;
   let n = G
-      ? ` Soy ${G.username}${G.player_id ? ` (ID: ${G.player_id})` : ""}.`
+      ? t("waIAm", {
+          name: G.username,
+          id: G.player_id ? ` (ID: ${G.player_id})` : "",
+        })
       : "",
     r = encodeURIComponent(
-      `Hola botitasof, quiero solicitar esta oferta de MadOut2: ${e.title} ($${k(e.price_usd)} USD).${n} ¿Me haces la recarga, por favor?`,
+      t("waRequestOffer", { title: e.title, price: k(e.price_usd), who: n }),
     );
   return `https://wa.me/${a}?text=${r}`;
 }
@@ -2109,17 +2784,17 @@ function Fa(e, a) {
       </div>
       ${e.description ? `<p class="offer-desc">${j(e.description)}</p>` : ""}
       <div class="offer-request">
-        <span class="offer-request-text">\uD83D\uDED2 Solicitar esta oferta</span>
-        ${n ? `<a class="wa-button offer-request-button" href="${n}" target="_blank" rel="noopener">\uD83D\uDCF2 Pedir por WhatsApp</a>` : '<button class="wa-button offer-request-button" disabled title="Pronto">\uD83D\uDCF2 Pedir por WhatsApp</button>'}
+        <span class="offer-request-text">${t("requestOffer")}</span>
+        ${n ? `<a class="wa-button offer-request-button" href="${n}" target="_blank" rel="noopener">${t("orderWhatsapp")}</a>` : '<button class="wa-button offer-request-button" disabled title="${t("comingSoon")}">${t("orderWhatsapp")}</button>'}
       </div>
       ${
         a
           ? `
-      <p class="muted small">${e.active ? "✅ Visible para los jugadores" : "\uD83D\uDE48 Oculta (solo la ves tú)"}</p>
+      <p class="muted small">${e.active ? t("visiblePlayers") : t("hiddenOnlyYou")}</p>
       <div class="offer-actions">
-        <button class="secondary" data-action="edit-offer" data-id="${e.id}">✏️ Editar</button>
-        <button class="secondary" data-action="toggle-offer" data-id="${e.id}">${e.active ? "\uD83D\uDE48 Ocultar" : "\uD83D\uDC40 Mostrar"}</button>
-        <button class="danger" data-action="delete-offer" data-id="${e.id}">\uD83D\uDDD1️ Borrar</button>
+        <button class="secondary" data-action="edit-offer" data-id="${e.id}">${t("edit")}</button>
+        <button class="secondary" data-action="toggle-offer" data-id="${e.id}">${e.active ? t("hideOffer") : t("showOffer")}</button>
+        <button class="danger" data-action="delete-offer" data-id="${e.id}">${t("delete")}</button>
       </div>`
           : ""
       }
@@ -2128,20 +2803,17 @@ function Fa(e, a) {
 }
 function Sa() {
   return `
-  <section class="card pay-card" aria-label="Métodos de pago">
-    <h2>\uD83D\uDCB3 Métodos de pago</h2>
+  <section class="card pay-card" aria-label="${t("paymentMethods")}">
+    <h2>${t("paymentMethods")}</h2>
     <div class="pay-block">
-      <h3>\uD83C\uDF0E Desde otro país</h3>
-      <p>Paga por <strong>Western Union</strong>, <strong>Remitly</strong> o
-      <strong>MoneyGram</strong>, enviando el dinero a mi billetera digital.</p>
+      <h3>${t("fromAnotherCountry")}</h3>
+      <p>${t("payIntl")}</p>
     </div>
     <div class="pay-block">
-      <h3>\uD83C\uDDF2\uD83C\uDDFD Pagos nacionales (México)</h3>
-      <p>Por <strong>transferencia</strong>.</p>
+      <h3>${t("nationalPayments")}</h3>
+      <p>${t("byTransfer")}</p>
     </div>
-    <p class="hint">\uD83D\uDCF2 Pide los <strong>datos de pago por WhatsApp</strong> al
-    solicitar tu oferta y envíame también tu <strong>comprobante de pago</strong>
-    para hacerte la recarga más rápido.</p>
+    <p class="hint">${t("payHint")}</p>
   </section>`;
 }
 function za(e) {
@@ -2153,55 +2825,53 @@ function za(e) {
     jt
       ? ""
       : `
-  <section class="wa-banner" role="dialog" aria-label="Preguntar por WhatsApp">
-    <button class="wa-close" data-action="close-wa-banner" aria-label="Cerrar">✕</button>
-    <p>\uD83D\uDCAC ¿No ves una oferta que te interesa aquí? Pregunta por WhatsApp por el precio y la disponibilidad.</p>
+  <section class="wa-banner" role="dialog" aria-label="${t("askWhatsappLabel")}">
+    <button class="wa-close" data-action="close-wa-banner" aria-label="${t("close")}">✕</button>
+    <p>${t("waBannerText")}</p>
     ${
       a
-        ? `<a class="wa-button" href="${a}" target="_blank" rel="noopener">\uD83D\uDCF2 Preguntar por WhatsApp</a>`
-        : `<button class="wa-button" disabled title="Pronto">\uD83D\uDCF2 Preguntar por WhatsApp (pronto)</button>
-         <p class="muted small">El botón de WhatsApp se activa en cuanto botitasof lo configure.</p>`
+        ? `<a class="wa-button" href="${a}" target="_blank" rel="noopener">${t("askWhatsapp")}</a>`
+        : `<button class="wa-button" disabled title="${t("comingSoon")}">${t("askWhatsappSoon")}</button>
+         <p class="muted small">${t("waButtonSoonHint")}</p>`
     }
   </section>`
   }
   <section class="card">
-    <h2>\uD83D\uDD25 Ofertas destacadas</h2>
-    <p class="hint">Precios en USD. Recuerda: cada compra suma el 5% en puntos
-    y <strong>cada punto es equivalente a 1 USD</strong>.</p>
-    ${r.length ? `<div class="offers-grid">${r.map((s) => Fa(s, e)).join("")}</div>` : '<p class="muted">Todavía no hay ofertas publicadas. ¡Vuelve pronto! \uD83C\uDFCE️</p>'}
+    <h2>${t("featuredOffers")}</h2>
+    <p class="hint">${t("offersHint")}</p>
+    ${r.length ? `<div class="offers-grid">${r.map((s) => Fa(s, e)).join("")}</div>` : `<p class="muted">${t("noOffersYet")}</p>`}
   </section>
   ${Sa()}
   ${
     e
       ? `
   <section class="card">
-    <h2>${n ? "✏️ Editar oferta" : "➕ Publicar oferta"}</h2>
+    <h2>${n ? t("editOffer") : t("publishOffer")}</h2>
     <form id="offer-form">
-      <label>Título de la oferta
+      <label>${t("offerTitle")}
         <input name="title" required maxlength="120" value="${j(n?.title ?? "")}"
-               placeholder="Ej. Pack de autos deportivos" />
+               placeholder="${t("offerTitlePlaceholder")}" />
       </label>
-      <label>Precio en USD
+      <label>${t("priceUsd")}
         <input name="price" inputmode="decimal" required value="${n ? k(n.price_usd) : ""}"
-               placeholder="Ej. 9.99" autocomplete="off" />
+               placeholder="${t("examplePrefix")} 9.99" autocomplete="off" />
       </label>
-      <label>Descripción (opcional)
+      <label>${t("descriptionOptional")}
         <textarea name="description" maxlength="1000" rows="3"
-                  placeholder="Qué incluye, vigencia, etc.">${j(n?.description ?? "")}</textarea>
+                  placeholder="${t("descriptionPlaceholder")}">${j(n?.description ?? "")}</textarea>
       </label>
-      <label>${n?.media_url ? "Cambiar foto o video (opcional)" : "Foto o video de la oferta"}
+      <label>${n?.media_url ? t("changeMediaOptional") : t("offerMedia")}
         <input name="media" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" />
       </label>
-      <p class="hint">Foto: JPG, PNG, WebP o GIF hasta 10 MB.
-      Video: MP4, WebM o MOV hasta 50 MB. ${n?.media_url ? "Si no eliges archivo, se queda el actual." : ""}</p>
+      <p class="hint">${t("mediaHint", { keep: n?.media_url ? t("keepCurrentMedia") : "" })}</p>
       <label class="check-label">
         <input name="active" type="checkbox" ${!n || n.active ? "checked" : ""} />
-        Visible para los jugadores
+        ${t("visibleToPlayers")}
       </label>
       <button class="primary" type="submit" ${R ? "disabled" : ""}>
-        ${R ? "Subiendo…" : n ? "\uD83D\uDCBE Guardar cambios" : "\uD83D\uDD25 Publicar oferta"}
+        ${R ? t("uploading") : n ? t("saveChanges") : t("publishOfferBtn")}
       </button>
-      ${n ? '<button class="secondary" type="button" data-action="cancel-edit-offer">Cancelar edición</button>' : ""}
+      ${n ? `<button class="secondary" type="button" data-action="cancel-edit-offer">${t("cancelEdit")}</button>` : ""}
     </form>
   </section>`
       : ""
@@ -2221,39 +2891,34 @@ function Ua() {
                 ? "💵"
                 : "\uD83C\uDF81",
     a = (r) =>
-      r === "offer"
-        ? "Toca para ver la oferta \uD83D\uDC49"
-        : "Toca para ver el movimiento en tu historial \uD83D\uDC49",
+      r === "offer" ? t("tapSeeOffer") : t("tapSeeMovement"),
     n = Ne();
   return `
   <section class="card">
-    <h2>\uD83D\uDD14 Notificaciones</h2>
+    <h2>${t("notifications")}</h2>
     ${
       ce.length
         ? `
-    <p class="hint">Toca una notificación y te llevo directo a la oferta o
-    al movimiento de puntos. ${n ? `Tienes <strong>${n} sin leer</strong>.` : ""}</p>
-    ${n ? '<button class="secondary" data-action="mark-all-notifications">✅ Marcar todas como leídas</button>' : ""}
+    <p class="hint">${t("notificationsHint", { unread: n ? t("unreadCount", { count: n }) : "" })}</p>
+    ${n ? `<button class="secondary" data-action="mark-all-notifications">${t("markAllRead")}</button>` : ""}
     <ul class="list">${ce
       .map(
         (r) => `
       <li class="row notif-row notif-tappable ${r.read_at ? "" : "notif-unread"}"
           data-action="open-notification" data-id="${r.id}" role="button" tabindex="0"
-          aria-label="${j(r.title)}. ${a(r.kind)}">
+          aria-label="${j(localizedNotification(r).title)}. ${a(r.kind)}">
         <div class="notif-icon">${e(r.kind)}</div>
         <div class="row-main">
-          <strong>${j(r.title)}</strong>
-          ${r.read_at ? "" : '<span class="badge">NUEVA</span>'}
-          <div>${j(r.body)}</div>
+          <strong>${j(localizedNotification(r).title)}</strong>
+          ${r.read_at ? "" : `<span class="badge">${t("newBadge")}</span>`}
+          <div>${j(localizedNotification(r).body)}</div>
           <div class="muted small">${Ue(r.created_at)} · ${a(r.kind)}</div>
         </div>
         <div class="notif-arrow" aria-hidden="true">›</div>
       </li>`,
       )
       .join("")}</ul>`
-        : `<p class="muted">Todavía no tienes notificaciones. Aquí te avisaremos
-       cuando haya una oferta nueva, cuando ganes puntos por una compra
-       y cuando utilices tus puntos. \uD83C\uDFCE️</p>`
+        : `<p class="muted">${t("noNotifications")}</p>`
     }
   </section>`;
 }
@@ -2263,18 +2928,18 @@ function Ka(e, a) {
              data-action="nav" data-tab="${r}">${s}</button>`;
   return `
   <div class="menu-backdrop" data-action="close-menu"></div>
-  <div class="options-menu" role="menu" aria-label="Opciones">
-    <p class="menu-title">☰ Opciones</p>
-    ${n("historial", "\uD83D\uDCDC Historial de puntos")}
-    ${n("cuenta", "\uD83D\uDC64 Mi cuenta y foto de perfil")}
-    ${e ? n("admin", "\uD83D\uDEE0️ Panel admin: jugadores, ventas y canje") : ""}
-    ${e ? n("ofertas", "\uD83D\uDD25 Publicar / editar ofertas") : ""}
+  <div class="options-menu" role="menu" aria-label="${t("options")}">
+    <p class="menu-title">☰ ${t("options")}</p>
+    ${n("historial", t("pointsHistory"))}
+    ${n("cuenta", t("myAccountPhoto"))}
+    ${e ? n("admin", t("adminPanelMenu")) : ""}
+    ${e ? n("ofertas", t("publishEditOffers")) : ""}
     <div class="menu-audio">${_t()}</div>
-    <button class="menu-item danger-item" data-action="logout">\uD83D\uDEAA Cerrar sesión</button>
+    <button class="menu-item danger-item" data-action="logout">${t("logout")}</button>
   </div>`;
 }
 function qa(e) {
-  if (!G) return '<main class="card"><p>Cargando tu perfil…</p></main>';
+  if (!G) return `<main class="card"><p>${t("loadingProfile")}</p></main>`;
   let a = G.role === "admin",
     n = "";
   if (e === "ofertas") n = za(a);
@@ -2282,68 +2947,69 @@ function qa(e) {
   else if (e === "historial")
     n = `
     <section class="card">
-      <h2>\uD83D\uDCDC Historial de puntos</h2>
-      ${De.length ? `<ul class="list">${De.map(Na).join("")}</ul>` : '<p class="muted">Todavía no tienes movimientos. Cuando hagas una compra, aquí verás tus puntos acreditados.</p>'}
+      <h2>${t("pointsHistory")}</h2>
+      ${De.length ? `<ul class="list">${De.map(Na).join("")}</ul>` : `<p class="muted">${t("noMovements")}</p>`}
     </section>`;
   else if (e === "cuenta")
     n = `
     <section class="card">
-      <h2>\uD83D\uDC64 Mi cuenta</h2>
+      <h2>${t("myAccount")}</h2>
       <div class="profile-head">
         ${Ke(G, "large")}
         <div>
-          <strong>${j(G.username || "Jugador")}</strong>
+          <strong>${j(G.username || t("playerFallback"))}</strong>
           <div class="muted small">ID: ${j(G.player_id ?? "—")}</div>
         </div>
       </div>
-      <h3 class="subhead">\uD83D\uDCF8 Foto de perfil</h3>
+      <h3 class="subhead">${t("profilePhoto")}</h3>
       <form id="avatar-photo-form">
-        <label>Sube una foto de tu galería
+        <label>${t("uploadPhoto")}
           <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required />
         </label>
-        <p class="hint">Se recorta en círculo y se comprime sola antes de subir. Máximo 10 MB.</p>
-        <button class="secondary" type="submit" ${R ? "disabled" : ""}>⬆️ Usar esta foto</button>
+        <p class="hint">${t("photoHint")}</p>
+        <button class="secondary" type="submit" ${R ? "disabled" : ""}>${t("usePhoto")}</button>
       </form>
-      <p class="hint">O elige un sticker predeterminado:</p>
+      <p class="hint">${t("orSticker")}</p>
       <div class="sticker-grid">
         ${Tt.map(
           (s) => `
         <button type="button" class="sticker-option ${G?.avatar_sticker === s.id ? "selected" : ""}"
-                data-action="pick-sticker" data-id="${s.id}" title="${j(s.label)}"
-                style="background:${s.bg}" ${R ? "disabled" : ""}>${s.emoji}<span>${j(s.label)}</span></button>`,
+                data-action="pick-sticker" data-id="${s.id}" title="${j(t(s.labelKey))}"
+                style="background:${s.bg}" ${R ? "disabled" : ""}>${s.emoji}<span>${j(t(s.labelKey))}</span></button>`,
         ).join("")}
       </div>
-      ${G.avatar_url || G.avatar_sticker ? `<button class="link" data-action="remove-avatar" ${R ? "disabled" : ""}>Quitar foto/sticker</button>` : ""}
-      <p><span class="muted">ID de jugador:</span> <strong>${j(G.player_id ?? "—")}</strong></p>
-      <p><span class="muted">Rol:</span> <strong>${a ? "Administrador" : G.is_referrer ? "Referenciador" : "Jugador"}</strong></p>
-      ${G.is_referrer && G.referral_code ? `<p><span class="muted">Tu código de referencia:</span> <strong>${j(G.referral_code)}</strong></p>` : ""}
+      ${G.avatar_url || G.avatar_sticker ? `<button class="link" data-action="remove-avatar" ${R ? "disabled" : ""}>${t("removePhotoSticker")}</button>` : ""}
+      <p><span class="muted">${t("playerIdLabel")}:</span> <strong>${j(G.player_id ?? "—")}</strong></p>
+      <p><span class="muted">${t("role")}</span> <strong>${a ? t("administrator") : G.is_referrer ? t("referrerRole") : t("playerRole")}</strong></p>
+      ${G.country ? `<p><span class="muted">${t("countryLabel")}</span> <strong>${flagEmoji(G.country)} ${j(countryName(G.country))}</strong></p>` : ""}
+      <p><span class="muted">${t("languageLabel")}</span> <strong>${LANG_NAMES[LANG]}</strong></p>
+      ${G.is_referrer && G.referral_code ? `<p><span class="muted">${t("yourReferralCodeLabel")}</span> <strong>${j(G.referral_code)}</strong></p>` : ""}
       ${
         a
           ? ""
           : `
       <form id="player-id-form">
-        <label>ID de jugador
+        <label>${t("playerIdLabel")}
           <input name="player_id" required maxlength="32" value="${j(G.player_id ?? "")}"
                  autocomplete="off" />
         </label>
-        <p class="hint">Puedes cambiar tu ID cuando quieras: tus puntos y tu historial se quedan.
-        Después entra con tu <strong>nuevo ID</strong> y tu misma contraseña.</p>
-        <button class="primary" type="submit" ${R ? "disabled" : ""}>Guardar ID</button>
+        <p class="hint">${t("changeIdHint")}</p>
+        <button class="primary" type="submit" ${R ? "disabled" : ""}>${t("saveId")}</button>
       </form>`
       }
       <form id="username-form">
-        <label>Nombre de usuario en el juego
+        <label>${t("usernameLabel")}
           <input name="username" required minlength="2" maxlength="40" value="${j(G.username)}" />
         </label>
-        <p class="hint">Puedes cambiar tu nombre cuando quieras: tus puntos no se pierden.</p>
-        <button class="primary" type="submit" ${R ? "disabled" : ""}>Guardar nombre</button>
+        <p class="hint">${t("changeNameHint")}</p>
+        <button class="primary" type="submit" ${R ? "disabled" : ""}>${t("saveName")}</button>
       </form>
       <form id="password-form">
-        ${pwField("password", "Nueva contraseña", "new-password")}
-        ${pwField("password2", "Repite tu nueva contraseña", "new-password")}
-        <button class="secondary" type="submit" ${R ? "disabled" : ""}>Cambiar contraseña</button>
+        ${pwField("password", t("newPassword"), "new-password")}
+        ${pwField("password2", t("repeatNewPassword"), "new-password")}
+        <button class="secondary" type="submit" ${R ? "disabled" : ""}>${t("changePassword")}</button>
       </form>
-      <p class="hint">Para cerrar sesión abre el menú ☰ Opciones de abajo.</p>
+      <p class="hint">${t("logoutHint")}</p>
     </section>`;
   else if (e === "admin" && a) n = Ja();
   else if (G.is_referrer) n = referralCard();
@@ -2352,15 +3018,12 @@ function qa(e) {
     <section class="card balance-card">
       <img class="logo-botitasof balance-logo animated" src="${je}" alt="botitasof" />
       <div class="balance-avatar">${Ke(G, "large")}</div>
-      <p class="muted">Hola, <strong>${j(G.username || "jugador")}</strong> \uD83D\uDC4B</p>
-      <div class="balance">${k(G.points_balance)}<span> puntos</span></div>
-      <p class="point-value big">\uD83D\uDCB5 Cada punto es equivalente a 1 USD</p>
-      <p class="muted">ID de jugador: <strong>${j(G.player_id ?? "—")}</strong></p>
-      <p class="notice">🏆 Tus puntos se ven solo aquí dentro de la app,
-      con tu sesión iniciada.</p>
-      <p class="hint">Cada compra suma el 5% exacto en puntos, sin redondeos.
-      Revisa tus movimientos en ☰ Opciones → Historial y las promociones en Ofertas.
-      En la campana \uD83D\uDD14 te avisamos de ofertas nuevas y de tus puntos.</p>
+      <p class="muted">${t("hello")} <strong>${j(G.username || t("playerLowerFallback"))}</strong> \uD83D\uDC4B</p>
+      <div class="balance">${k(G.points_balance)}<span> ${t("points")}</span></div>
+      <p class="point-value big">${t("pointValue")}</p>
+      <p class="muted">${t("playerIdLabel")}: <strong>${j(G.player_id ?? "—")}</strong></p>
+      <p class="notice">${t("pointsOnlyHere")}</p>
+      <p class="hint">${t("balanceHint")}</p>
     </section>`;
   let r = Ne();
   return `
@@ -2371,12 +3034,12 @@ function qa(e) {
   ${Je()}
   ${Ka(a, e)}
   <nav class="bottom-nav">
-    <button data-action="nav" data-tab="puntos" class="${e === "puntos" ? "active" : ""}">${G.is_referrer ? "🤝" : "\uD83C\uDFC6"}<span>${G.is_referrer ? "Referencias" : "Puntos"}</span></button>
-    <button data-action="nav" data-tab="ofertas" class="${e === "ofertas" ? "active" : ""}">\uD83D\uDD25<span>Ofertas</span></button>
+    <button data-action="nav" data-tab="puntos" class="${e === "puntos" ? "active" : ""}">${G.is_referrer ? "🤝" : "\uD83C\uDFC6"}<span>${G.is_referrer ? t("navReferrals") : t("navPoints")}</span></button>
+    <button data-action="nav" data-tab="ofertas" class="${e === "ofertas" ? "active" : ""}">\uD83D\uDD25<span>${t("navOffers")}</span></button>
     <button data-action="toggle-menu" class="${fe || ["historial", "cuenta", "admin"].includes(e) ? "active" : ""}"
-            aria-expanded="${fe}">☰<span>Opciones</span></button>
+            aria-expanded="${fe}">☰<span>${t("navOptions")}</span></button>
     <button data-action="nav" data-tab="notificaciones" class="bell-btn ${e === "notificaciones" ? "active" : ""}"
-            aria-label="Notificaciones${r ? `, ${r} sin leer` : ""}">\uD83D\uDD14<span>Avisos</span>
+            aria-label="${t("notificationsLabel")}${r ? t("unreadSuffix", { count: r }) : ""}">\uD83D\uDD14<span>${t("navAlerts")}</span>
       <span id="notif-badge" class="notif-badge" ${r ? "" : 'style="display:none"'}>${r > 99 ? "99+" : r}</span>
     </button>
   </nav>`;
@@ -2386,15 +3049,15 @@ function Ja() {
     a = (n) => {
       let r = Ae.find((s) => s.id === n);
       return r
-        ? `${r.username || "Sin nombre"} (${r.player_id ?? "admin"})`
+        ? `${r.username || t("noName")} (${r.player_id ?? "admin"})`
         : n;
     };
   return `
   <section class="card">
-    <h2>\uD83D\uDEE0️ Panel del administrador</h2>
-    <p class="muted">${Ae.length} cuentas registradas · ${Le.length} ventas recientes</p>
-    <label>Buscar jugador por nombre o ID
-      <input id="player-search" type="search" placeholder="Escribe para filtrar…" autocomplete="off" />
+    <h2>${t("adminPanel")}</h2>
+    <p class="muted">${t("accountsAndSales", { accounts: Ae.length, sales: Le.length })}</p>
+    <label>${t("searchPlayer")}
+      <input id="player-search" type="search" placeholder="${t("searchPlaceholder")}" autocomplete="off" />
     </label>
     <ul class="list" id="player-list">
       ${Ae.map(
@@ -2403,30 +3066,31 @@ function Ja() {
         <div class="player-row-head">
           ${Ke(n)}
           <div class="player-row-name">
-            <strong>${j(n.username || "Sin nombre")}</strong>
+            <strong>${j(n.username || t("noName"))}</strong>
             ${n.role === "admin" ? '<span class="badge">ADMIN</span>' : ""}
-            ${n.is_referrer ? '<span class="badge">REFERENCIADOR</span>' : ""}
+            ${n.is_referrer ? `<span class="badge">${t("referrerBadge")}</span>` : ""}
           </div>
-          <div class="amount pos player-row-points">${k(n.points_balance)} pts</div>
+          <div class="amount pos player-row-points">${k(n.points_balance)} ${t("pts")}</div>
         </div>
         <div class="player-row-meta muted small">
           <span>ID: ${j(n.player_id ?? "—")}</span>
-          <span>Desde ${Ue(n.created_at)}</span>
-          ${n.is_referrer && n.referral_code ? `<span>🤝 Código: <strong>${j(n.referral_code)}</strong></span>` : ""}
-          ${n.referred_by ? "<span>👥 Referido</span>" : ""}
+          <span>${t("since", { date: Ue(n.created_at) })}</span>
+          ${n.country ? `<span>${flagEmoji(n.country)} ${j(countryName(n.country))}</span>` : ""}
+          ${n.is_referrer && n.referral_code ? `<span>${t("codeLabel")} <strong>${j(n.referral_code)}</strong></span>` : ""}
+          ${n.referred_by ? `<span>${t("referredBadge")}</span>` : ""}
         </div>
         ${
           n.role !== "admin" && !n.is_referrer
             ? `
         <button class="secondary player-delete-btn" data-action="make-referrer" data-id="${n.id}"
-                title="Marcar como referenciador y generar su código">🤝 Hacer referenciador</button>`
+                title="${t("makeReferrerTitle")}">${t("makeReferrer")}</button>`
             : ""
         }
         ${
           n.role !== "admin" && n.id !== G?.id
             ? `
         <button class="danger player-delete-btn" data-action="delete-player" data-id="${n.id}"
-                title="Eliminar usuario inactivo">\uD83D\uDDD1️ Eliminar usuario</button>`
+                title="${t("deleteUserTitle")}">${t("deleteUser")}</button>`
             : ""
         }
       </li>`,
@@ -2435,81 +3099,74 @@ function Ja() {
   </section>
 
   <section class="card">
-    <h2>🤝 Crear referenciador</h2>
-    <p class="hint">Crea la cuenta de tu empleado referenciador. Al guardarla se
-    genera su <strong>código de referencia único de 4 números</strong>. Él entra
-    normal con su ID o su correo y gana <strong>2 puntos</strong> por cada compra
-    de las personas que se registren con su código (cada punto = 1 USD).</p>
+    <h2>${t("createReferrerTitle")}</h2>
+    <p class="hint">${t("createReferrerHint")}</p>
     <form id="create-referrer-form">
-      <label>Nombre en el juego
+      <label>${t("nameInGame")}
         <input name="username" required minlength="2" maxlength="40" autocomplete="off"
-               placeholder="Ej. PilotoNocturno07" />
+               placeholder="${t("usernamePlaceholder")}" />
       </label>
-      <label>ID de jugador
+      <label>${t("playerIdLabel")}
         <input name="player_id" required maxlength="32" autocomplete="off"
-               placeholder="Su ID exacto dentro del juego" />
+               placeholder="${t("theirPlayerIdPlaceholder")}" />
       </label>
-      <label>Correo electrónico
+      <label>${t("emailLabel")}
         <input name="email" type="email" required autocomplete="off"
-               placeholder="Ej. sucorreo@gmail.com" />
+               placeholder="${t("theirEmailPlaceholder")}" />
       </label>
-      ${pwField("password", "Contraseña para el referenciador", "new-password")}
-      <p class="hint">Pásale su correo o ID, su contraseña y su código. Que guarde
-      bien su contraseña: no se puede recuperar.</p>
-      <button class="primary" type="submit" ${R ? "disabled" : ""}>🤝 Crear referenciador y generar código</button>
+      ${pwField("password", t("referrerPassword"), "new-password")}
+      ${countryField(createReferrerCountry)}
+      <p class="hint">${t("passCredentialsHint")}</p>
+      <button class="primary" type="submit" ${R ? "disabled" : ""}>${t("createReferrerBtn")}</button>
     </form>
   </section>
 
   <section class="card">
-    <h2>\uD83D\uDED2 Registrar venta</h2>
+    <h2>${t("registerSale")}</h2>
     ${
       e
         ? `
-    <p>Jugador: <strong>${j(e.username)}</strong> · ID ${j(e.player_id ?? "—")}
-       · saldo <strong>${k(e.points_balance)} pts</strong></p>
+    <p>${t("playerColon")} <strong>${j(e.username)}</strong> · ID ${j(e.player_id ?? "—")}
+       · ${t("balanceColon")} <strong>${k(e.points_balance)} ${t("pts")}</strong></p>
     <form id="sale-form">
-      <label>Monto de la venta en USD
-        <input name="amount" inputmode="decimal" required placeholder="Ej. 13.50" autocomplete="off" />
+      <label>${t("saleAmount")}
+        <input name="amount" inputmode="decimal" required placeholder="${t("examplePrefix")} 13.50" autocomplete="off" />
       </label>
-      <p class="hint" id="sale-preview">Se acreditará el 5% exacto en puntos, sin redondeos.</p>
-      <label>Nota (opcional)
-        <input name="note" maxlength="500" placeholder="Ej. Pack de autos" />
+      <p class="hint" id="sale-preview">${t("salePreviewDefault")}</p>
+      <label>${t("noteOptional")}
+        <input name="note" maxlength="500" placeholder="${t("notePlaceholder")}" />
       </label>
-      <button class="primary" type="submit" ${R ? "disabled" : ""}>✅ Registrar venta y acreditar puntos</button>
+      <button class="primary" type="submit" ${R ? "disabled" : ""}>${t("registerSaleBtn")}</button>
     </form>
     <form id="redeem-form" class="redeem-box">
-      <h3 class="subhead">\uD83C\uDF81 Canjear puntos</h3>
-      <p class="hint">Cuando el jugador utilice sus puntos, descuéntalos aquí.
-      Se le avisará en su campana \uD83D\uDD14 y quedará en su historial.
-      Saldo actual: <strong>${k(e.points_balance)} pts</strong>
-      (cada punto es equivalente a 1 USD).</p>
-      <label>Puntos a canjear (eliminar)
-        <input name="points" inputmode="decimal" required placeholder="Ej. 2.5" autocomplete="off" />
+      <h3 class="subhead">${t("redeemPoints")}</h3>
+      <p class="hint">${t("redeemHint", { balance: k(e.points_balance) })}</p>
+      <label>${t("pointsToRedeem")}
+        <input name="points" inputmode="decimal" required placeholder="${t("examplePrefix")} 2.5" autocomplete="off" />
       </label>
-      <label>Motivo (opcional)
-        <input name="note" maxlength="500" placeholder="Ej. Descuento en pack de autos" />
+      <label>${t("reasonOptional")}
+        <input name="note" maxlength="500" placeholder="${t("reasonPlaceholder")}" />
       </label>
       <p class="hint" id="redeem-preview"></p>
-      <button class="primary" type="submit" ${R ? "disabled" : ""}>\uD83C\uDF81 Canjear puntos</button>
+      <button class="primary" type="submit" ${R ? "disabled" : ""}>${t("redeemBtn")}</button>
     </form>
     <form id="adjust-form">
-      <label>Ajuste manual de puntos (usa negativo para restar)
-        <input name="delta" inputmode="decimal" required placeholder="Ej. 2.5 o -1.25" autocomplete="off" />
+      <label>${t("manualAdjust")}
+        <input name="delta" inputmode="decimal" required placeholder="${t("examplePrefix")} 2.5 / -1.25" autocomplete="off" />
       </label>
-      <label>Motivo del ajuste
-        <input name="note" maxlength="500" required placeholder="Ej. Corrección de venta" />
+      <label>${t("adjustReason")}
+        <input name="note" maxlength="500" required placeholder="${t("adjustPlaceholder")}" />
       </label>
-      <button class="secondary" type="submit" ${R ? "disabled" : ""}>Aplicar ajuste</button>
+      <button class="secondary" type="submit" ${R ? "disabled" : ""}>${t("applyAdjust")}</button>
     </form>`
-        : `<p class="muted">Toca un jugador de la lista para registrarle una venta
-       o canjearle puntos.</p>`
+        : `<p class="muted">${t("tapPlayerHint")}</p>`
     }
   </section>
 
   ${adminBonusesSection(e)}
 
   <section class="card">
-    <h2>\uD83E\uDDFE Ventas recientes</h2>
+    <h2>${t("recentSales")}</h2>
     ${
       Le.length
         ? `<ul class="list">${Le.map(
@@ -2521,22 +3178,18 @@ function Ja() {
           <div class="muted small">${Ue(n.created_at)}</div>
         </div>
         <div class="amount">$${k(n.amount_usd)} USD
-          <div class="pos small">+${k(n.points_earned)} pts</div>
+          <div class="pos small">+${k(n.points_earned)} ${t("pts")}</div>
         </div>
       </li>`,
           ).join("")}</ul>`
-        : '<p class="muted">Todavía no hay ventas registradas.</p>'
+        : `<p class="muted">${t("noSalesYet")}</p>`
     }
   </section>
 
   <section class="card">
-    <h2>🧹 Limpieza de datos antiguos</h2>
-    <p class="hint">Para que la base de datos no se llene, la limpieza es
-    <strong>automática</strong>: notificaciones de más de <strong>1 semana</strong>
-    y ventas y movimientos de más de <strong>2 semanas</strong> se borran solos
-    (la app lo hace una vez al día cuando entras como administrador).
-    Nunca se borran perfiles, saldos ni ligas de referidos.</p>
-    <button class="secondary" data-action="cleanup-now" ${R ? "disabled" : ""}>🧹 Limpiar datos antiguos ahora</button>
+    <h2>${t("cleanupTitle")}</h2>
+    <p class="hint">${t("cleanupHint")}</p>
+    <button class="secondary" data-action="cleanup-now" ${R ? "disabled" : ""}>${t("cleanupNowBtn")}</button>
   </section>`;
 }
 function Wa() {
@@ -2544,26 +3197,25 @@ function Wa() {
   if (!e || !ae) return "";
   let a = nt(k(e.points_balance), ae.points);
   return `
-  <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Confirmar canje de puntos">
+  <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="${t("confirmRedeemLabel")}">
     <section class="card modal-card">
-      <h2>\uD83C\uDF81 Confirmar canje de puntos</h2>
-      <p>Jugador: <strong>${j(e.username || "Sin nombre")}</strong>
+      <h2>${t("confirmRedeemTitle")}</h2>
+      <p>${t("playerColon")} <strong>${j(e.username || t("noName"))}</strong>
       (ID: <strong>${j(e.player_id ?? "—")}</strong>)</p>
       <ul class="list">
-        <li class="row"><span>Saldo actual</span>
-          <strong>${k(e.points_balance)} pts</strong></li>
-        <li class="row"><span>Puntos a canjear (eliminar)</span>
-          <strong class="neg">−${k(ae.points)} pts</strong></li>
-        <li class="row"><span>Saldo resultante</span>
-          <strong>${a ?? "—"} pts</strong></li>
+        <li class="row"><span>${t("currentBalance")}</span>
+          <strong>${k(e.points_balance)} ${t("pts")}</strong></li>
+        <li class="row"><span>${t("pointsToRedeem")}</span>
+          <strong class="neg">−${k(ae.points)} ${t("pts")}</strong></li>
+        <li class="row"><span>${t("resultingBalance")}</span>
+          <strong>${a ?? "—"} ${t("pts")}</strong></li>
       </ul>
-      ${ae.note ? `<p class="muted">Motivo: ${j(ae.note)}</p>` : ""}
-      <p class="hint">Al jugador le llegará una notificación \uD83D\uDD14 y el canje
-      quedará en su historial como “Puntos utilizados/canjeados”.</p>
+      ${ae.note ? `<p class="muted">${t("reasonColon")} ${j(ae.note)}</p>` : ""}
+      <p class="hint">${t("redeemModalHint")}</p>
       <button class="primary" data-action="confirm-redeem" ${R ? "disabled" : ""}>
-        ✅ Sí, canjear ${k(ae.points)} puntos
+        ${t("yesRedeem", { points: k(ae.points) })}
       </button>
-      <button class="secondary" data-action="cancel-redeem" ${R ? "disabled" : ""}>Cancelar</button>
+      <button class="secondary" data-action="cancel-redeem" ${R ? "disabled" : ""}>${t("cancel")}</button>
     </section>
   </div>`;
 }
@@ -2579,16 +3231,20 @@ async function Xa() {
     ((ae = null),
       await oe(),
       b(
-        `\uD83C\uDF81 Canje aplicado: −${k(e.points_redeemed)} pts a ${e.username}. Saldo: ${k(e.points_balance)} pts. Ya se le avisó en su campana \uD83D\uDD14.`,
+        t("redeemApplied", {
+          points: k(e.points_redeemed),
+          name: e.username,
+          balance: k(e.points_balance),
+        }),
       ));
   } catch (e) {
     let a = e instanceof Error ? e.message : "";
     b(
       /insufficient_points/i.test(a)
-        ? "El jugador no tiene tantos puntos: no se puede canjear más que su saldo."
+        ? t("notEnoughPoints")
         : /invalid_points/i.test(a)
-          ? "Escribe una cantidad de puntos mayor que cero."
-          : a || "No se pudo canjear los puntos.",
+          ? t("pointsGreaterZero")
+          : a || t("redeemFailed"),
       !0,
     );
   } finally {
@@ -2599,24 +3255,20 @@ function Za() {
   let e = Ae.find((a) => a.id === Ce) ?? null;
   if (!e) return "";
   return `
-  <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Confirmar eliminación de usuario">
+  <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="${t("confirmDeleteLabel")}">
     <section class="card modal-card">
-      <h2>⚠️ Eliminar usuario</h2>
-      <p>Vas a eliminar a <strong>${j(e.username || "Sin nombre")}</strong>
-      (ID: <strong>${j(e.player_id ?? "—")}</strong>) con saldo de
-      <strong>${k(e.points_balance)} puntos</strong>.</p>
-      <p class="notice error-box">Se borran su cuenta, sus puntos y todo su historial
-      de ventas y movimientos. <strong>Esto no se puede deshacer.</strong>
-      Su ID de jugador quedará libre para registrarse de nuevo.</p>
+      <h2>${t("deleteUserTitle")}</h2>
+      <p>${t("deleteUserIntro", { name: j(e.username || t("noName")), id: j(e.player_id ?? "—"), balance: k(e.points_balance) })}</p>
+      <p class="notice error-box">${t("deleteUserWarning")}</p>
       <form id="delete-player-form">
-        <label>Para confirmar, escribe su nombre de usuario o su ID exacto
+        <label>${t("confirmWriteExact")}
           <input name="confirm" required autocomplete="off"
                  placeholder="${j(e.username || e.player_id || "")}" />
         </label>
         <button class="danger" id="delete-player-submit" type="submit" disabled>
-          \uD83D\uDDD1️ Sí, eliminar usuario para siempre
+          ${t("yesDeleteForever")}
         </button>
-        <button class="secondary" type="button" data-action="cancel-delete-player">Cancelar</button>
+        <button class="secondary" type="button" data-action="cancel-delete-player">${t("cancel")}</button>
       </form>
     </section>
   </div>`;
@@ -2635,21 +3287,19 @@ async function Va(e) {
     if (ee === a.id) ee = null;
     ((Ce = null),
       await oe(),
-      b(
-        `\uD83D\uDDD1️ Usuario ${r.username} (${r.player_id ?? "—"}) eliminado. Su ID quedó libre.`,
-      ));
+      b(t("userDeleted", { name: r.username, id: r.player_id ?? "—" })));
   } catch (r) {
     let s = r instanceof Error ? r.message : "";
     b(
       /confirm_mismatch/i.test(s)
-        ? "La confirmación no coincide con su nombre de usuario ni con su ID. No se borró nada."
+        ? t("confirmMismatch")
         : /cannot_delete_admin/i.test(s)
-          ? "No se puede eliminar a un administrador."
+          ? t("cannotDeleteAdmin")
           : /cannot_delete_self/i.test(s)
-            ? "No puedes eliminar tu propia cuenta de administrador."
+            ? t("cannotDeleteSelf")
             : /player_not_found/i.test(s)
-              ? "Ese usuario ya no existe."
-              : s || "No se pudo eliminar el usuario.",
+              ? t("userNotExists")
+              : s || t("deleteFailed"),
       !0,
     );
   } finally {
@@ -2694,7 +3344,7 @@ function parseAuthHash() {
   let error = params.get("error_description") || params.get("error");
   if (error) {
     cleanAuthHash();
-    authError = "El enlace ya expiró o no es válido.";
+    authError = t("linkExpired");
     lt = "email";
     ta = "login";
     return "error";
@@ -2704,14 +3354,13 @@ function parseAuthHash() {
   let userId = jwtSubject(accessToken);
   cleanAuthHash();
   if (!userId) {
-    authError = "El enlace no es válido.";
+    authError = t("linkInvalid");
     lt = "email";
     ta = "login";
     return "error";
   }
   if (params.get("type") === "recovery") {
-    authError =
-      "La recuperación de contraseña no está disponible. Entra con tu contraseña.";
+    authError = t("recoveryUnavailable");
     lt = "email";
     ta = "login";
     return "error";
@@ -2745,7 +3394,7 @@ async function aa() {
         we = G.role === "admin" ? "admin" : "puntos";
         let linkResult = await linkPendingReferral();
         if (linkResult?.linked)
-          b("🎉 Tu código de referencia quedó ligado. ¡Bienvenido!");
+          b(t("referralLinkedWelcome"));
         else if (linkResult?.error) b(linkResult.error, !0);
       } else Me(null);
     } catch {
@@ -2764,21 +3413,23 @@ async function $a(e) {
     s = String(a.get("password") ?? "");
   try {
     if (s.length < 6)
-      throw Error("La contraseña debe tener al menos 6 caracteres.");
+      throw Error(t("passwordMin"));
     if (r === "register" && s !== String(a.get("password2") ?? ""))
-      throw Error("Las contraseñas no coinciden.");
+      throw Error(t("passwordsMismatch"));
     ne(!0);
     if (r === "register") {
       let username = String(a.get("username") ?? "").trim(),
         playerId = String(a.get("player_id") ?? "").trim(),
-        referralCode = String(a.get("referral_code") ?? "").trim();
-      if (username.length < 2) throw Error("Escribe tu nombre de usuario.");
-      if (!Te(playerId)) throw Error("Escribe tu ID de jugador.");
+        referralCode = String(a.get("referral_code") ?? "").trim(),
+        country = String(a.get("country") ?? "").trim().toUpperCase();
+      if (username.length < 2) throw Error(t("writeUsername"));
+      if (!Te(playerId)) throw Error(t("writePlayerId"));
+      if (!COUNTRY_CODES.includes(country))
+        throw Error(t("selectCountryError"));
+      regCountry = country;
       if (referralCode) {
         if (!/^[0-9]{4}$/.test(referralCode))
-          throw Error(
-            "El código de referencia son 4 números. Revísalo o déjalo vacío si nadie te invitó.",
-          );
+          throw Error(t("referralCodeFormat"));
         let check = null;
         try {
           check = await re(
@@ -2787,29 +3438,29 @@ async function $a(e) {
             !1,
           );
         } catch {
-          throw Error(
-            "No se pudo validar el código de referencia. Inténtalo otra vez en unos minutos.",
-          );
+          throw Error(t("referralValidateFailed"));
         }
         if (!check?.valid)
-          throw Error(
-            "Ese código de referencia no existe. Revisa los 4 números con la persona que te invitó, o déjalo vacío.",
-          );
+          throw Error(t("referralCodeNotExists"));
       }
       if (await Ct(playerId)) throw new Qe(422, "already_registered_id");
-      let metadata = {
-        account_type: "player",
-        username,
-        player_id: playerId,
-        ...(referralCode ? { referral_code: referralCode } : {}),
-      };
+      let language = languageForCountry(country),
+        metadata = {
+          account_type: "player",
+          username,
+          player_id: playerId,
+          country,
+          language,
+          ...(referralCode ? { referral_code: referralCode } : {}),
+        };
+      setPendingLocale(country, language, playerId);
       // Queda pendiente por si el registro pide confirmar el correo:
       // se liga en cuanto la cuenta inicie sesión.
       if (referralCode) setPendingReferral(referralCode, playerId);
       else clearPendingReferral();
       if (method === "email") {
         let email = String(a.get("email") ?? "").trim().toLowerCase();
-        if (!validEmail(email)) throw Error("Escribe un correo válido.");
+        if (!validEmail(email)) throw Error(t("writeValidEmail"));
         try {
           await pa(email, s, metadata);
         } catch (err) {
@@ -2822,68 +3473,58 @@ async function $a(e) {
       }
     } else if (method === "email") {
       let email = String(a.get("email") ?? "").trim().toLowerCase();
-      if (!validEmail(email)) throw Error("Escribe un correo válido.");
+      if (!validEmail(email)) throw Error(t("writeValidEmail"));
       await rt(email, s);
     } else {
       let playerId = String(a.get("player_id") ?? "").trim();
-      if (!Te(playerId)) throw Error("Escribe tu ID de jugador.");
+      if (!Te(playerId)) throw Error(t("writePlayerId"));
       let email = (await Ct(playerId)) ?? (await ma(playerId));
       await rt(email, s);
     }
     if ((await oe(), !G))
-      throw Error(
-        "Tu cuenta se creó pero el perfil no cargó. Cierra y vuelve a entrar.",
-      );
+      throw Error(t("profileNotLoaded"));
     authError = "";
+    await applyPendingLocale();
     let linkResult = await linkPendingReferral();
     we = G.role === "admin" ? "admin" : "puntos";
     if (linkResult?.error) b(linkResult.error, !0);
     else if (linkResult?.linked)
       b(
         r === "register"
-          ? `🎉 ¡Cuenta creada! Quedaste ligado a tu referenciador${linkResult.referrer_username ? ` ${linkResult.referrer_username}` : ""}. ¡Bienvenido!`
-          : "🏁 ¡Bienvenido de vuelta! Tu código de referencia quedó ligado.",
+          ? t("accountCreatedLinked", {
+              name: linkResult.referrer_username
+                ? ` ${linkResult.referrer_username}`
+                : "",
+            })
+          : t("welcomeBackLinked"),
       );
     else
       b(
-        r === "register"
-          ? "🎉 ¡Cuenta creada! Bienvenido."
-          : "🏁 ¡Bienvenido de vuelta!",
+        r === "register" ? t("accountCreatedWelcome") : t("welcomeBack"),
       );
-  } catch (t) {
+  } catch (err) {
     (Me(null), (G = null));
-    let B = t instanceof Error ? t.message : "Algo salió mal.";
+    let B = err instanceof Error ? err.message : t("somethingWrong");
     if (B === "already_registered_id" || /player_id_taken/i.test(B))
-      b(
-        "Ese ID de jugador ya está registrado. Entra con tu contraseña o revisa que el ID sea exacto.",
-        !0,
-      );
+      b(t("idAlreadyRegistered"), !0);
     else if (
       B === "already_registered_email" ||
       /user already registered|already been registered|email.*already/i.test(B)
     )
-      b(
-        "Ese correo ya está registrado. Entra con tu correo y tu contraseña.",
-        !0,
-      );
+      b(t("emailAlreadyRegistered"), !0);
     else if (/invalid login credentials/i.test(B) || B === "invalid_credentials")
       b(
-        method === "email"
-          ? "Correo o contraseña incorrectos."
-          : "ID de jugador o contraseña incorrectos. Revisa que el ID sea exacto.",
+        method === "email" ? t("wrongEmailPassword") : t("wrongIdPassword"),
         !0,
       );
     else if (/email not confirmed|not confirmed/i.test(B))
-      b(
-        "Tu correo todavía no está confirmado. Revisa tu bandeja de entrada y toca el enlace de confirmación.",
-        !0,
-      );
+      b(t("emailNotConfirmed"), !0);
     else if (/invalid email|unable to validate email/i.test(B))
-      b("Escribe un correo válido.", !0);
+      b(t("writeValidEmail"), !0);
     else if (/password/i.test(B))
-      b("La contraseña debe tener al menos 6 caracteres.", !0);
+      b(t("passwordMin"), !0);
     else if (/duplicate key|already exists/i.test(B))
-      b("Ese ID de jugador ya está registrado. Entra con tu contraseña.", !0);
+      b(t("idAlreadyRegisteredShort"), !0);
     else b(B, !0);
   } finally {
     ((R = !1), T());
@@ -2917,11 +3558,11 @@ async function ln(e) {
     B = a.get("media"),
     y = he ? (ve.find((Z) => Z.id === he) ?? null) : null;
   if (!n) {
-    b("Escribe el título de la oferta.", !0);
+    b(t("writeOfferTitle"), !0);
     return;
   }
   if (!tt(r)) {
-    b("Escribe un precio válido en USD, ej. 9.99", !0);
+    b(t("writeValidPrice"), !0);
     return;
   }
   let N = !!B && B.size > 0,
@@ -2929,17 +3570,17 @@ async function ln(e) {
   if (N)
     if (an.includes(B.type)) {
       if (((W = "image"), B.size > rn)) {
-        b("La foto pesa más de 10 MB. Elige una más ligera.", !0);
+        b(t("photoTooBig"), !0);
         return;
       }
     } else if (nn.includes(B.type)) {
       if (((W = "video"), B.size > on)) {
-        b("El video pesa más de 50 MB. Elige uno más corto o ligero.", !0);
+        b(t("videoTooBig"), !0);
         return;
       }
     } else {
       b(
-        "Formato no permitido. Usa foto JPG/PNG/WebP/GIF o video MP4/WebM/MOV.",
+        t("formatNotAllowedMedia"),
         !0,
       );
       return;
@@ -2971,17 +3612,17 @@ async function ln(e) {
         N && y.media_path && y.media_path !== K)
       )
         await ct("offers-media", y.media_path);
-      b("✅ Oferta actualizada.");
+      b(t("offerUpdated"));
     } else
       (await ge("/rest/v1/offers", {
         method: "POST",
         headers: { Prefer: "return=minimal" },
         body: JSON.stringify(V),
       }),
-        b("\uD83D\uDD25 ¡Oferta publicada!"));
+        b(t("offerPublished")));;
     ((he = null), await oe());
   } catch (Z) {
-    b(Z instanceof Error ? Z.message : "No se pudo guardar la oferta.", !0);
+    b(Z instanceof Error ? Z.message : t("offerSaveFailed"), !0);
   } finally {
     ((R = !1), T());
   }
@@ -2998,12 +3639,10 @@ async function An(e) {
       }),
       await oe(),
       b(
-        a.active
-          ? "\uD83D\uDE48 Oferta oculta para los jugadores."
-          : "\uD83D\uDC40 Oferta visible otra vez.",
+        a.active ? t("offerHiddenToast") : t("offerVisibleToast"),
       ));
   } catch (n) {
-    b(n instanceof Error ? n.message : "No se pudo cambiar la oferta.", !0);
+    b(n instanceof Error ? n.message : t("offerToggleFailed"), !0);
   } finally {
     ((R = !1), T());
   }
@@ -3013,7 +3652,7 @@ async function cn(e) {
   if (!a) return;
   if (
     !window.confirm(
-      `¿Borrar la oferta "${a.title}"? Esta acción no se puede deshacer.`,
+      t("deleteOfferConfirm", { title: a.title }),
     )
   )
     return;
@@ -3025,9 +3664,9 @@ async function cn(e) {
       he === e)
     )
       he = null;
-    (await oe(), b("\uD83D\uDDD1️ Oferta borrada."));
+    (await oe(), b(t("offerDeleted")));
   } catch (n) {
-    b(n instanceof Error ? n.message : "No se pudo borrar la oferta.", !0);
+    b(n instanceof Error ? n.message : t("offerDeleteFailed"), !0);
   } finally {
     ((R = !1), T());
   }
@@ -3057,7 +3696,7 @@ async function un(e) {
     a.close(),
     new Promise((B, y) =>
       s.toBlob(
-        (N) => (N ? B(N) : y(Error("No se pudo procesar la foto."))),
+        (N) => (N ? B(N) : y(Error(t("photoProcessFailed")))),
         "image/jpeg",
         0.85,
       ),
@@ -3068,15 +3707,15 @@ async function dn(e) {
   if (!G || !U) return;
   let a = new FormData(e).get("photo");
   if (!a || a.size === 0) {
-    b("Elige una foto de tu galería.", !0);
+    b(t("choosePhoto"), !0);
     return;
   }
   if (!["image/jpeg", "image/png", "image/webp"].includes(a.type)) {
-    b("Formato no permitido. Usa una foto JPG, PNG o WebP.", !0);
+    b(t("formatNotAllowedPhoto"), !0);
     return;
   }
   if (a.size > gn) {
-    b("La foto pesa más de 10 MB. Elige una más ligera.", !0);
+    b(t("photoTooBig"), !0);
     return;
   }
   try {
@@ -3086,9 +3725,9 @@ async function dn(e) {
       s = await Kt("avatars", r, n);
     (await re("set_avatar", { p_avatar_url: s, p_avatar_sticker: null }),
       await oe(),
-      b("\uD83D\uDCF8 ¡Foto de perfil actualizada!"));
+      b(t("profilePhotoUpdated")));;
   } catch (n) {
-    b(n instanceof Error ? n.message : "No se pudo subir la foto.", !0);
+    b(n instanceof Error ? n.message : t("photoUploadFailed"), !0);
   } finally {
     ((R = !1), T());
   }
@@ -3099,12 +3738,10 @@ async function Qt(e) {
       await re("set_avatar", { p_avatar_url: null, p_avatar_sticker: e }),
       await oe(),
       b(
-        e
-          ? "\uD83C\uDFA8 ¡Sticker de perfil actualizado!"
-          : "Foto/sticker quitado.",
+        e ? t("stickerUpdated") : t("photoStickerRemoved"),
       ));
   } catch (a) {
-    b(a instanceof Error ? a.message : "No se pudo guardar el avatar.", !0);
+    b(a instanceof Error ? a.message : t("avatarSaveFailed"), !0);
   } finally {
     ((R = !1), T());
   }
@@ -3135,9 +3772,9 @@ async function mn() {
     ((ce = ce.map((a) => (a.read_at ? a : { ...a, read_at: e }))),
       Xe(),
       T(),
-      b("✅ Notificaciones marcadas como leídas."));
+      b(t("notificationsMarkedRead")));
   } catch {
-    b("No se pudieron marcar como leídas. Inténtalo otra vez.", !0);
+    b(t("notificationsMarkFailed"), !0);
   }
 }
 function Ht(e) {
@@ -3209,7 +3846,7 @@ async function Bn(e) {
     if (n && ve.some((s) => s.id === n.id)) Pt("offer", n.id);
     else if (((Ie = null), T(), n))
       b(
-        "Esa oferta ya no está disponible, pero aquí están las demás. \uD83D\uDD25",
+        t("offerNoLongerAvailable"),
       );
     return;
   }
@@ -3260,6 +3897,10 @@ function Dn() {
     de.querySelectorAll("[data-action]").forEach((M) => {
       M.addEventListener("click", async (P) => {
         let C = M.dataset.action;
+        if (C === "set-lang" && M.dataset.lang) {
+          setLanguage(M.dataset.lang, { persistProfile: !0 });
+          return;
+        }
         if (C === "tab") ((ta = M.dataset.tab), (authError = ""), T());
         if (C === "auth-method") ((lt = M.dataset.method), T());
         if (C === "toggle-password") {
@@ -3267,10 +3908,10 @@ function Dn() {
           if (input) {
             let show = input.type === "password";
             input.type = show ? "text" : "password";
-            M.textContent = show ? "🙈 Ocultar" : "👁️ Mostrar";
+            M.textContent = show ? t("hide") : t("show");
             M.setAttribute(
               "aria-label",
-              show ? "Ocultar contraseña" : "Mostrar contraseña",
+              show ? t("hidePassword") : t("showPassword"),
             );
             M.setAttribute("aria-pressed", String(show));
             input.focus();
@@ -3371,6 +4012,19 @@ function Dn() {
   e?.addEventListener("submit", (M) => {
     (M.preventDefault(), $a(e));
   });
+  let countrySelect = e?.querySelector?.('select[name="country"]');
+  countrySelect?.addEventListener?.("change", () => {
+    regCountry = String(countrySelect.value ?? "").toUpperCase();
+    if (regCountry) setLanguage(languageForCountry(regCountry));
+  });
+  let referrerCountrySelect = document
+    .getElementById("create-referrer-form")
+    ?.querySelector?.('select[name="country"]');
+  referrerCountrySelect?.addEventListener?.("change", () => {
+    createReferrerCountry = String(
+      referrerCountrySelect.value ?? "",
+    ).toUpperCase();
+  });
   let referralMessageArea = document.getElementById("referral-message");
   referralMessageArea?.addEventListener?.("input", () => {
     let code = G?.referral_code ?? referralStats?.referral_code;
@@ -3388,9 +4042,9 @@ function Dn() {
       (ne(!0),
         await re("change_username", { p_new_username: P }),
         await oe(),
-        b("✅ Nombre de usuario actualizado."));
+        b(t("usernameUpdated")));
     } catch (C) {
-      b(C instanceof Error ? C.message : "No se pudo cambiar el nombre.", !0);
+      b(C instanceof Error ? C.message : t("usernameChangeFailed"), !0);
     } finally {
       ((R = !1), T());
     }
@@ -3400,7 +4054,7 @@ function Dn() {
     M.preventDefault();
     let P = String(new FormData(n).get("player_id") ?? "").trim();
     if (!Te(P)) {
-      b("Escribe tu nuevo ID de jugador.", !0);
+      b(t("writeNewPlayerId"), !0);
       return;
     }
     try {
@@ -3409,17 +4063,17 @@ function Dn() {
       (await oe(),
         b(
           C.changed
-            ? `✅ ID actualizado a ${C.player_id}. La próxima vez entra con tu nuevo ID y tu misma contraseña.`
-            : "✅ ID guardado.",
+            ? t("idUpdated", { id: C.player_id })
+            : t("idSaved"),
         ));
     } catch (C) {
       let O = C instanceof Error ? C.message : "";
       b(
         /player_id_taken/i.test(O)
-          ? "Ese ID ya lo tiene otro jugador. Revisa que sea tu ID exacto del juego."
+          ? t("idTaken")
           : /invalid_player_id/i.test(O)
-            ? "Ese ID no es válido. Escríbelo tal como aparece en el juego."
-            : O || "No se pudo cambiar el ID.",
+            ? t("idInvalid")
+            : O || t("idChangeFailed"),
         !0,
       );
     } finally {
@@ -3432,11 +4086,11 @@ function Dn() {
     let formData = new FormData(r),
       P = String(formData.get("password") ?? "");
     if (P.length < 6) {
-      b("La contraseña debe tener al menos 6 caracteres.", !0);
+      b(t("passwordMin"), !0);
       return;
     }
     if (P !== String(formData.get("password2") ?? "")) {
-      b("Las contraseñas no coinciden.", !0);
+      b(t("passwordsMismatch"), !0);
       return;
     }
     try {
@@ -3445,14 +4099,14 @@ function Dn() {
           method: "PUT",
           body: JSON.stringify({ password: P }),
         }),
-        b("\uD83D\uDD10 Contraseña actualizada."));
+        b(t("passwordUpdated")));;
     } catch (C) {
       b(
         C instanceof Error && /password/i.test(C.message)
-          ? "La contraseña debe tener al menos 6 caracteres."
+          ? t("passwordMin")
           : C instanceof Error
             ? C.message
-            : "No se pudo cambiar la contraseña.",
+            : t("passwordChangeFailed"),
         !0,
       );
     } finally {
@@ -3501,8 +4155,8 @@ function Dn() {
     let P = W.value.trim().replace(",", "."),
       C = tt(P) ? fa(P) : null;
     M.textContent = C
-      ? `\uD83D\uDCB0 Venta $${k(P)} USD → se acreditarán ${C} puntos exactos (5%).`
-      : "Se acreditará el 5% exacto en puntos, sin redondeos.";
+      ? t("salePreview", { amount: k(P), points: C })
+      : t("salePreviewDefault");
   }),
     N?.addEventListener("submit", async (M) => {
       if ((M.preventDefault(), !ee)) return;
@@ -3511,7 +4165,7 @@ function Dn() {
           .trim()
           .replace(",", ".");
       if (!tt(C)) {
-        b("Escribe un monto válido en USD, ej. 13.50", !0);
+        b(t("writeValidAmount"), !0);
         return;
       }
       try {
@@ -3524,11 +4178,15 @@ function Dn() {
         (await oe(),
           Ge("cash"),
           b(
-            `✅ Venta registrada: +${k(O.points_earned)} pts para ${O.username}. Saldo: ${k(O.points_balance)} pts.`,
+            t("saleRegistered", {
+              points: k(O.points_earned),
+              name: O.username,
+              balance: k(O.points_balance),
+            }),
           ));
       } catch (O) {
         b(
-          O instanceof Error ? O.message : "No se pudo registrar la venta.",
+          O instanceof Error ? O.message : t("saleRegisterFailed"),
           !0,
         );
       } finally {
@@ -3543,14 +4201,14 @@ function Dn() {
     if (!M || !P) return;
     let C = K.value.trim().replace(",", ".");
     if (!It(C)) {
-      M.textContent = "Escribe cuántos puntos utilizó el jugador, ej. 2.5";
+      M.textContent = t("redeemPreviewWrite");
       return;
     }
     let O = nt(k(P.points_balance), C);
     M.textContent =
       O === null
-        ? `⚠️ No alcanza: su saldo es ${k(P.points_balance)} pts.`
-        : `\uD83C\uDF81 Se eliminarán ${k(C)} pts y le quedarán ${O} pts.`;
+        ? t("redeemPreviewNotEnough", { balance: k(P.points_balance) })
+        : t("redeemPreviewOk", { points: k(C), balance: O });
   }),
     Z?.addEventListener("submit", (M) => {
       M.preventDefault();
@@ -3561,12 +4219,12 @@ function Dn() {
           .trim()
           .replace(",", ".");
       if (!It(O)) {
-        b("Escribe una cantidad de puntos mayor que cero, ej. 2.5", !0);
+        b(t("pointsGreaterZeroExample"), !0);
         return;
       }
       if (nt(k(P.points_balance), O) === null) {
         b(
-          `El jugador solo tiene ${k(P.points_balance)} puntos: no se puede canjear más que su saldo.`,
+          t("onlyHasPoints", { balance: k(P.points_balance) }),
           !0,
         );
         return;
@@ -3581,7 +4239,7 @@ function Dn() {
         .trim()
         .replace(",", ".");
     if (!/^-?\d+(\.\d+)?$/.test(C) || Number(C) === 0) {
-      b("Escribe un ajuste válido, ej. 2.5 o -1.25", !0);
+      b(t("writeValidAdjust"), !0);
       return;
     }
     try {
@@ -3592,11 +4250,9 @@ function Dn() {
         p_note: String(P.get("note") ?? "").trim(),
       });
       (await oe(),
-        b(
-          `\uD83D\uDEE0️ Ajuste aplicado. Nuevo saldo: ${k(O.points_balance)} pts.`,
-        ));
+        b(t("adjustApplied", { balance: k(O.points_balance) })));
     } catch (O) {
-      b(O instanceof Error ? O.message : "No se pudo aplicar el ajuste.", !0);
+      b(O instanceof Error ? O.message : t("adjustFailed"), !0);
     } finally {
       ((R = !1), T());
     }
@@ -3621,7 +4277,7 @@ window.addEventListener("hashchange", () => {
         we = e.role === "admin" ? "admin" : "puntos";
         let linkResult = await linkPendingReferral();
         if (linkResult?.linked)
-          b("🎉 Tu código de referencia quedó ligado. ¡Bienvenido!");
+          b(t("referralLinkedWelcome"));
         else if (linkResult?.error) b(linkResult.error, !0);
       }
     } catch {
