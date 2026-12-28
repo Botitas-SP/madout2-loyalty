@@ -2091,7 +2091,8 @@ async function loadRegisteredUsersCount() {
   registeredUsersLoaded = !0;
   try {
     let n = await re("registered_users_count", {}, !1);
-    if (typeof n === "number" && n >= 0) registeredUsersCount = n;
+    let num = typeof n === "string" ? Number(n) : n;
+    if (typeof num === "number" && Number.isFinite(num) && num >= 0) registeredUsersCount = num;
   } catch {}
 }
 function registeredUsersBadge() {
@@ -4977,6 +4978,7 @@ window.addEventListener("hashchange", () => {
     } catch {
       G = null;
     }
+  else await Promise.all([loadPaymentDetails(), loadRegisteredUsersCount()]);
   T();
 })();
 </script>
