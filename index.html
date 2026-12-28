@@ -1492,22 +1492,6 @@ function validEmail(e) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 }
 function Ta(e, a) {
-  if (recoveryMode)
-    return `
-  ${qe()}
-  <main class="card">
-    <h2>🔐 Nueva contraseña</h2>
-    <p class="hint">Escribe tu nueva contraseña para terminar de recuperar tu cuenta.</p>
-    <form id="recovery-form">
-      ${pwField("password", "Nueva contraseña", "new-password")}
-      ${pwField("password2", "Repite tu nueva contraseña", "new-password")}
-      <button class="primary" type="submit" ${R ? "disabled" : ""}>
-        ${R ? "Guardando…" : "🔐 Guardar nueva contraseña"}
-      </button>
-    </form>
-    <button type="button" class="link" data-action="cancel-recovery">Cancelar</button>
-  </main>
-  ${Je()}`;
   let byEmail = e === "email";
   return `
   ${qe()}
@@ -1520,8 +1504,8 @@ function Ta(e, a) {
       <button type="button" data-action="auth-method" data-method="id" class="${byEmail ? "" : "active"}">🎮 Con ID de jugador</button>
       <button type="button" data-action="auth-method" data-method="email" class="${byEmail ? "active" : ""}">📧 Con correo</button>
     </div>
-    ${recoveryError ? `<p class="notice error-box">${j(recoveryError)}</p>` : ""}
-    ${a === "register" && !byEmail ? `<p class="notice">⚠️ <strong>Importante:</strong> solo podrás recuperar tu contraseña si te registras con correo. Si te registras solo con tu ID y olvidas tu contraseña, no podrás recuperarla.</p>` : ""}
+    ${authError ? `<p class="notice error-box">${j(authError)}</p>` : ""}
+    ${a === "register" ? `<p class="notice">⚠️ <strong>Importante:</strong> guarda y recuerda bien tu contraseña, porque no se puede recuperar si la olvidas.</p>` : ""}
     <form id="auth-form" data-method="${byEmail ? "email" : "id"}" data-tab="${a}">
       ${
         a === "register"
@@ -1557,7 +1541,7 @@ function Ta(e, a) {
       ${pwField("password2", "Repite tu contraseña", "new-password")}
       ${
         byEmail
-          ? `<p class="hint">Tu ID de jugador sigue siendo necesario para identificarte en el juego y acreditarte tus puntos. Con tu correo podrás entrar y recuperar tu contraseña si la olvidas.</p>`
+          ? `<p class="hint">Tu ID de jugador sigue siendo necesario para identificarte en el juego y acreditarte tus puntos. Con tu correo podrás entrar a tu cuenta.</p>`
           : `<p class="hint">Solo necesitas tu nombre de usuario y tu ID de jugador. Guarda bien tu contraseña: con tu ID y tu contraseña entras a ver tus puntos.</p>`
       }`
           : byEmail
@@ -1568,11 +1552,6 @@ function Ta(e, a) {
         ${R ? "Conectando…" : a === "register" ? "🎮 Crear mi cuenta" : "🏁 Entrar"}
       </button>
     </form>
-    ${
-      a === "login" && byEmail
-        ? `<button type="button" class="link" data-action="recover">Olvidé mi contraseña</button>`
-        : ""
-    }
   </main>
   ${Je()}`;
 }
@@ -2124,13 +2103,12 @@ async function Va(e) {
 var lt = "id",
   ta = "login",
   we = "puntos",
-  recoveryMode = !1,
-  recoveryError = "";
+  authError = "";
 function T() {
   if (location.hash.startsWith("#/tarjeta/")) {
     history.replaceState(null, "", location.pathname + location.search);
   }
-  ((de.innerHTML = !recoveryMode && U && G ? qa(we) : Ta(lt, ta)), Dn(), ea());
+  ((de.innerHTML = U && G ? qa(we) : Ta(lt, ta)), Dn(), ea());
 }
 function cleanAuthHash() {
   history.replaceState(null, "", location.pathname + location.search);
@@ -2144,7 +2122,7 @@ function jwtSubject(token) {
     return null;
   }
 }
-// Returns "recovery" | "session" | "error" | null
+// Returns "session" | "error" | null
 function parseAuthHash() {
   let hash = location.hash;
   if (!hash || hash.startsWith("#/")) return null;
@@ -2152,9 +2130,7 @@ function parseAuthHash() {
   let error = params.get("error_description") || params.get("error");
   if (error) {
     cleanAuthHash();
-    recoveryMode = !1;
-    recoveryError =
-      "El enlace de recuperación ya expiró o no es válido. Pide uno nuevo con «Olvidé mi contraseña».";
+    authError = "El enlace ya expiró o no es válido.";
     lt = "email";
     ta = "login";
     return "error";
@@ -2164,8 +2140,14 @@ function parseAuthHash() {
   let userId = jwtSubject(accessToken);
   cleanAuthHash();
   if (!userId) {
-    recoveryError =
-      "El enlace no es válido. Pide uno nuevo con «Olvidé mi contraseña».";
+    authError = "El enlace no es válido.";
+    lt = "email";
+    ta = "login";
+    return "error";
+  }
+  if (params.get("type") === "recovery") {
+    authError =
+      "La recuperación de contraseña no está disponible. Entra con tu contraseña.";
     lt = "email";
     ta = "login";
     return "error";
@@ -2178,11 +2160,7 @@ function parseAuthHash() {
     expiresAt,
     userId,
   });
-  recoveryError = "";
-  if (params.get("type") === "recovery") {
-    recoveryMode = !0;
-    return "recovery";
-  }
+  authError = "";
   return "session";
 }
 async function aa() {
@@ -2192,7 +2170,7 @@ async function aa() {
     return;
   }
   let parsed = parseAuthHash();
-  if (parsed === "recovery" || parsed === "error") {
+  if (parsed === "error") {
     T();
     return;
   }
@@ -2259,7 +2237,7 @@ async function $a(e) {
       throw Error(
         "Tu cuenta se creó pero el perfil no cargó. Cierra y vuelve a entrar.",
       );
-    recoveryError = "";
+    authError = "";
     ((we = G.role === "admin" ? "admin" : "puntos"),
       b(
         r === "register"
@@ -2279,7 +2257,7 @@ async function $a(e) {
       /user already registered|already been registered|email.*already/i.test(B)
     )
       b(
-        "Ese correo ya está registrado. Entra con tu correo y tu contraseña, o usa «Olvidé mi contraseña».",
+        "Ese correo ya está registrado. Entra con tu correo y tu contraseña.",
         !0,
       );
     else if (/invalid login credentials/i.test(B) || B === "invalid_credentials")
@@ -2676,7 +2654,7 @@ function Dn() {
     de.querySelectorAll("[data-action]").forEach((M) => {
       M.addEventListener("click", async (P) => {
         let C = M.dataset.action;
-        if (C === "tab") ((ta = M.dataset.tab), (recoveryError = ""), T());
+        if (C === "tab") ((ta = M.dataset.tab), (authError = ""), T());
         if (C === "auth-method") ((lt = M.dataset.method), T());
         if (C === "toggle-password") {
           let input = M.closest(".password-wrap")?.querySelector("input");
@@ -2691,11 +2669,6 @@ function Dn() {
             M.setAttribute("aria-pressed", String(show));
             input.focus();
           }
-          return;
-        }
-        if (C === "cancel-recovery") {
-          ((recoveryMode = !1), Me(null), (G = null), (lt = "email"),
-            (ta = "login"), T());
           return;
         }
         if (C === "toggle-menu") ((fe = !fe), T());
@@ -2750,77 +2723,11 @@ function Dn() {
         if (C === "delete-offer" && M.dataset.id) await cn(M.dataset.id);
         if (C === "pick-sticker" && M.dataset.id) await Qt(M.dataset.id);
         if (C === "remove-avatar") await Qt(null);
-        if (C === "recover") {
-          let O = (de.querySelector('input[name="email"]')?.value ?? "")
-            .trim()
-            .toLowerCase();
-          if (!validEmail(O)) {
-            b("Escribe tu correo primero.", !0);
-            return;
-          }
-          try {
-            (await ge(
-              `/auth/v1/recover?redirect_to=${encodeURIComponent(At())}`,
-              {
-                method: "POST",
-                body: JSON.stringify({ email: O }),
-              },
-              !1,
-            ),
-              b(
-                "📧 Si el correo existe, te llegará un enlace para crear una nueva contraseña. Revisa también tu carpeta de spam.",
-              ));
-          } catch {
-            b("No se pudo enviar el correo. Inténtalo en unos minutos.", !0);
-          }
-        }
       });
     }));
   let e = document.getElementById("auth-form");
   e?.addEventListener("submit", (M) => {
     (M.preventDefault(), $a(e));
-  });
-  let recoveryForm = document.getElementById("recovery-form");
-  recoveryForm?.addEventListener("submit", async (M) => {
-    M.preventDefault();
-    let data = new FormData(recoveryForm),
-      password = String(data.get("password") ?? "");
-    if (password.length < 6) {
-      b("La contraseña debe tener al menos 6 caracteres.", !0);
-      return;
-    }
-    if (password !== String(data.get("password2") ?? "")) {
-      b("Las contraseñas no coinciden.", !0);
-      return;
-    }
-    try {
-      ne(!0);
-      await ge("/auth/v1/user", {
-        method: "PUT",
-        body: JSON.stringify({ password }),
-      });
-      await oe();
-      if (!G) throw Error("Tu perfil no cargó. Entra de nuevo con tu correo.");
-      recoveryMode = !1;
-      we = G.role === "admin" ? "admin" : "puntos";
-      b("🔐 Contraseña actualizada. ¡Bienvenido de vuelta!");
-    } catch (err) {
-      let msg = err instanceof Error ? err.message : "";
-      if (/password/i.test(msg))
-        b("La contraseña debe tener al menos 6 caracteres.", !0);
-      else if (err instanceof Qe && err.status === 401) {
-        recoveryMode = !1;
-        Me(null);
-        G = null;
-        lt = "email";
-        ta = "login";
-        recoveryError =
-          "El enlace de recuperación ya expiró. Pide uno nuevo con «Olvidé mi contraseña».";
-      } else
-        b(msg || "No se pudo guardar la nueva contraseña.", !0);
-    } finally {
-      ((R = !1), T());
-    }
   });
   let a = document.getElementById("username-form");
   a?.addEventListener("submit", async (M) => {
@@ -3049,7 +2956,7 @@ window.addEventListener("hashchange", () => {
 });
 (async () => {
   let parsed = parseAuthHash();
-  if (parsed === "recovery" || parsed === "error") {
+  if (parsed === "error") {
     T();
     return;
   }
