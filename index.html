@@ -822,6 +822,12 @@ input[type="file"] { padding: 11px 14px; font-size: 15px; }
 .debt-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
 .debt-actions button{width:auto;margin:0;padding:9px 13px;}
 .debt-modal{max-height:calc(100dvh - 32px);overflow-y:auto;text-align:left;color:#fff;}
+
+.admin-shortcuts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+.admin-shortcuts .admin-shortcut{width:auto;margin:0;padding:9px 13px;border-radius:999px;font-size:14px;}
+.admin-shortcuts-card h2{margin-bottom:2px;}
+.admin-player-shortcuts-title{margin-top:14px;font-weight:700;}
+.admin-anchor{scroll-margin-top:16px;scroll-margin-bottom:130px;}
 </style>
   </head>
   <body>
@@ -966,11 +972,11 @@ var I18N = {
   balance: ["saldo", "balance", "saldo", "баланс"],
   hello: ["Hola,", "Hi,", "Olá,", "Привет,"],
   loadingProfile: ["Cargando tu perfil…", "Loading your profile…", "Carregando seu perfil…", "Загрузка профиля…"],
-  shareText: ["🏎️ ¡Hola! Te invito a comprar ofertas de MadOut2 más baratas que en el juego, con puntos de regalo en cada compra. 🎁\nRegístrate aquí: {link}\nAl crear tu cuenta pon mi código de referencia: {code}\n⚠️ Guarda bien tu contraseña, porque no se puede recuperar.", "🏎️ Hi! I invite you to buy MadOut2 offers cheaper than in the game, with bonus points on every purchase. 🎁\nSign up here: {link}\nWhen you create your account, enter my referral code: {code}\n⚠️ Keep your password safe, because it cannot be recovered.", "🏎️ Olá! Te convido a comprar ofertas do MadOut2 mais baratas que no jogo, com pontos de presente em cada compra. 🎁\nCadastre-se aqui: {link}\nAo criar sua conta, coloque meu código de indicação: {code}\n⚠️ Guarde bem sua senha, porque ela não pode ser recuperada.", "🏎️ Привет! Приглашаю покупать предложения MadOut2 дешевле, чем в игре, с бонусными баллами за каждую покупку. 🎁\nРегистрируйся здесь: {link}\nПри создании аккаунта укажи мой реферальный код: {code}\n⚠️ Сохрани свой пароль: восстановить его нельзя."],
+  shareText: ["🏎️ ¡Hola! Te invito a comprar ofertas de MadOut2 más baratas que en el juego, con puntos de regalo en cada compra. 🎁\nRegístrate aquí: {link}\nAl crear tu cuenta pon mi código de referencia: {code}\nEn compras de 15 USD o más también me ayudas a ganar un bono.\n⚠️ Guarda bien tu contraseña, porque no se puede recuperar.", "🏎️ Hi! I invite you to buy MadOut2 offers cheaper than in the game, with bonus points on every purchase. 🎁\nSign up here: {link}\nWhen you create your account, enter my referral code: {code}\nOn purchases of 15 USD or more you also help me earn a bonus.\n⚠️ Keep your password safe, because it cannot be recovered.", "🏎️ Olá! Te convido a comprar ofertas do MadOut2 mais baratas que no jogo, com pontos de presente em cada compra. 🎁\nCadastre-se aqui: {link}\nAo criar sua conta, coloque meu código de indicação: {code}\nEm compras de 15 USD ou mais você também me ajuda a ganhar um bônus.\n⚠️ Guarde bem sua senha, porque ela não pode ser recuperada.", "🏎️ Привет! Приглашаю покупать предложения MadOut2 дешевле, чем в игре, с бонусными баллами за каждую покупку. 🎁\nРегистрируйся здесь: {link}\nПри создании аккаунта укажи мой реферальный код: {code}\nПри покупках от 15 USD ты также помогаешь мне получить бонус.\n⚠️ Сохрани свой пароль: восстановить его нельзя."],
   shareTitle: ["MadOut2 by botitasof — Puntos y ofertas", "MadOut2 by botitasof — Points and offers", "MadOut2 by botitasof — Pontos e ofertas", "MadOut2 by botitasof — Баллы и предложения"],
   referrerBadge: ["REFERENCIADOR", "REFERRER", "INDICADOR", "РЕФЕРАЛ"],
   referrerFallback: ["referenciador", "referrer", "indicador", "партнёр"],
-  referralEarnHint: ["Ganas <strong>2 puntos</strong> por cada compra que haga\n      una persona que se haya registrado con tu código de referencia.\n      Cada punto es equivalente a 1 USD, igual que los jugadores.", "You earn <strong>2 points</strong> for every purchase made by\n      someone who signed up with your referral code.\n      Each point is worth 1 USD, just like for players.", "Você ganha <strong>2 pontos</strong> por cada compra feita por\n      uma pessoa que se cadastrou com seu código de indicação.\n      Cada ponto equivale a 1 USD, igual aos jogadores.", "Вы получаете <strong>2 балла</strong> за каждую покупку человека,\n      зарегистрировавшегося по вашему реферальному коду.\n      Каждый балл равен 1 USD, как и у игроков."],
+  referralEarnHint: ["Ganas <strong>2 puntos</strong> por cada compra de 15 USD o más que haga\n      una persona que se haya registrado con tu código de referencia.\n      Cada punto es equivalente a 1 USD, igual que los jugadores.", "You earn <strong>2 points</strong> for every purchase of 15 USD or more made by\n      someone who signed up with your referral code.\n      Each point is worth 1 USD, just like for players.", "Você ganha <strong>2 pontos</strong> por cada compra de 15 USD ou mais feita por\n      uma pessoa que se cadastrou com seu código de indicação.\n      Cada ponto equivale a 1 USD, igual aos jogadores.", "Вы получаете <strong>2 балла</strong> за каждую покупку от 15 USD человека,\n      зарегистрировавшегося по вашему реферальному коду.\n      Каждый балл равен 1 USD, как и у игроков."],
   yourReferralCode: ["Tu código de referencia:", "Your referral code:", "Seu código de indicação:", "Ваш реферальный код:"],
   yourInviteMessage: ["Tu mensaje de invitación", "Your invitation message", "Sua mensagem de convite", "Ваше приглашение"],
   inviteMessageHint: ["Puedes modificar el mensaje a tu manera: se guarda solo\n      en este dispositivo y es el que se envía al compartir.", "You can edit the message your way: it is saved automatically\n      on this device and is the one sent when you share.", "Você pode modificar a mensagem do seu jeito: ela é salva automaticamente\n      neste dispositivo e é a que será enviada ao compartilhar.", "Вы можете изменить сообщение по-своему: оно сохраняется автоматически\n      на этом устройстве и отправляется при публикации."],
@@ -983,7 +989,7 @@ var I18N = {
   referralPointsEarned: ["🏆 Puntos ganados por referencias", "🏆 Points earned from referrals", "🏆 Pontos ganhos por indicações", "🏆 Баллы за рефералов"],
   pendingToCollect: ["⏳ Pendiente por cobrar", "⏳ Pending payment", "⏳ Pendente de pagamento", "⏳ Ожидает выплаты"],
   alreadyPaid: ["💵 Ya pagado", "💵 Already paid", "💵 Já pago", "💵 Уже выплачено"],
-  referralShareHint: ["Comparte tu código: cuando tus referidos compren,\n      tus 2 puntos se suman solos y te avisamos en la campana 🔔.\n      Revisa tus movimientos en ☰ Opciones → Historial y las promociones en Ofertas.", "Share your code: when your referrals buy,\n      your 2 points are added automatically and we notify you in the bell 🔔.\n      Check your activity in ☰ Options → History and promotions in Offers.", "Compartilhe seu código: quando seus indicados comprarem,\n      seus 2 pontos entram automaticamente e avisamos no sino 🔔.\n      Veja seus movimentos em ☰ Opções → Histórico e as promoções em Ofertas.", "Поделитесь кодом: когда ваши рефералы купят,\n      ваши 2 балла начислятся автоматически, а мы уведомим вас колокольчиком 🔔.\n      Смотрите операции в ☰ Опции → История, а акции — в Предложениях."],
+  referralShareHint: ["Comparte tu código: cuando tus referidos hagan una compra de 15 USD o más,\n      tus 2 puntos se suman solos y te avisamos en la campana 🔔.\n      Revisa tus movimientos en ☰ Opciones → Historial y las promociones en Ofertas.", "Share your code: when your referrals make a purchase of 15 USD or more,\n      your 2 points are added automatically and we notify you in the bell 🔔.\n      Check your activity in ☰ Options → History and promotions in Offers.", "Compartilhe seu código: quando seus indicados fizerem uma compra de 15 USD ou mais,\n      seus 2 pontos entram automaticamente e avisamos no sino 🔔.\n      Veja seus movimentos em ☰ Opções → Histórico e as promoções em Ofertas.", "Поделитесь кодом: когда ваши рефералы совершат покупку от 15 USD,\n      ваши 2 балла начислятся автоматически, а мы уведомим вас колокольчиком 🔔.\n      Смотрите операции в ☰ Опции → История, а акции — в Предложениях."],
   messageReset: ["↩️ Mensaje restablecido al de por defecto.", "↩️ Message reset to the default.", "↩️ Mensagem restaurada para a padrão.", "↩️ Сообщение сброшено к стандартному."],
   messageCopied: ["📋 Mensaje de invitación copiado. ¡Compártelo con tus referidos!", "📋 Invitation message copied. Share it with your referrals!", "📋 Mensagem de convite copiada. Compartilhe com seus indicados!", "📋 Приглашение скопировано. Поделитесь им со своими рефералами!"],
   yourCodeIs: ["Tu código de referencia es {code}.", "Your referral code is {code}.", "Seu código de indicação é {code}.", "Ваш реферальный код: {code}."],
@@ -1009,7 +1015,7 @@ var I18N = {
   bonusAlreadyPaid: ["Ese bono ya estaba marcado como pagado.", "That bonus was already marked as paid.", "Esse bônus já estava marcado como pago.", "Этот бонус уже был отмечен как выплаченный."],
   bonusInsufficient: ["El referenciador no tiene saldo suficiente para descontar este bono (quizá ya canjeó sus puntos). No se marcó como pagado.", "The referrer does not have enough balance to deduct this bonus (they may have already redeemed their points). It was not marked as paid.", "O indicador não tem saldo suficiente para descontar este bônus (talvez já tenha resgatado os pontos). Não foi marcado como pago.", "У партнёра недостаточно баланса для списания этого бонуса (возможно, баллы уже использованы). Бонус не отмечен как выплаченный."],
   bonusPayFailed: ["No se pudo marcar el bono como pagado.", "The bonus could not be marked as paid.", "Não foi possível marcar o bônus como pago.", "Не удалось отметить бонус как выплаченный."],
-  noBonusesYet: ["Todavía no tiene bonos. Cuando un referido suyo compre, aquí aparecerá su bono de 2 puntos (2 USD) para que lo marques como pagado.", "No bonuses yet. When one of their referrals buys, their 2-point bonus (2 USD) will appear here for you to mark as paid.", "Ainda não tem bônus. Quando um indicado comprar, o bônus de 2 pontos (2 USD) aparecerá aqui para você marcar como pago.", "Бонусов пока нет. Когда реферал совершит покупку, здесь появится бонус 2 балла (2 USD), чтобы отметить выплату."],
+  noBonusesYet: ["Todavía no tiene bonos. Cuando un referido suyo haga una compra de 15 USD o más, aquí aparecerá su bono de 2 puntos (2 USD) para que lo marques como pagado.", "No bonuses yet. When one of their referrals makes a purchase of 15 USD or more, their 2-point bonus (2 USD) will appear here for you to mark as paid.", "Ainda não tem bônus. Quando um indicado fizer uma compra de 15 USD ou mais, o bônus de 2 pontos (2 USD) aparecerá aqui para você marcar como pago.", "Бонусов пока нет. Когда реферал совершит покупку от 15 USD, здесь появится бонус 2 балла (2 USD), чтобы отметить выплату."],
   purchaseOf: ["compra de {name}", "purchase by {name}", "compra de {name}", "покупка: {name}"],
   aReferral: ["un referido", "a referral", "um indicado", "реферал"],
   paidOn: ["💵 Pagado el {date}", "💵 Paid on {date}", "💵 Pago em {date}", "💵 Выплачено {date}"],
@@ -1017,7 +1023,7 @@ var I18N = {
   paidBadge: ["PAGADO", "PAID", "PAGO", "ВЫПЛАЧЕНО"],
   iPaidHim: ["💵 Ya le pagué ${amount}", "💵 I paid them ${amount}", "💵 Já paguei ${amount}", "💵 Я выплатил ${amount}"],
   bonusesOf: ["🤝 Bonos por referencia de {name}", "🤝 Referral bonuses for {name}", "🤝 Bônus por indicação de {name}", "🤝 Реферальные бонусы: {name}"],
-  bonusesHint: ["Cada bono es de <strong>2 puntos (2 USD)</strong>. Cuando le\n    pagues en efectivo o transferencia, márcalo aquí: se le descuentan los\n    puntos y le llega la notificación de pago 🔔.", "Each bonus is <strong>2 points (2 USD)</strong>. When you pay them\n    in cash or by transfer, mark it here: the points are deducted and\n    they receive the payment notification 🔔.", "Cada bônus é de <strong>2 pontos (2 USD)</strong>. Quando pagar\n    em dinheiro ou transferência, marque aqui: os pontos são descontados e\n    ele recebe a notificação de pagamento 🔔.", "Каждый бонус — <strong>2 балла (2 USD)</strong>. Когда выплатите\n    наличными или переводом, отметьте здесь: баллы спишутся, и партнёр\n    получит уведомление о выплате 🔔."],
+  bonusesHint: ["Cada bono es de <strong>2 puntos (2 USD)</strong> por compras de 15 USD o más. Cuando le\n    pagues en efectivo o transferencia, márcalo aquí: se le descuentan los\n    puntos y le llega la notificación de pago 🔔.", "Each bonus is <strong>2 points (2 USD)</strong> for purchases of 15 USD or more. When you pay them\n    in cash or by transfer, mark it here: the points are deducted and\n    they receive the payment notification 🔔.", "Cada bônus é de <strong>2 pontos (2 USD)</strong> por compras de 15 USD ou mais. Quando pagar\n    em dinheiro ou transferência, marque aqui: os pontos são descontados e\n    ele recebe a notificação de pagamento 🔔.", "Каждый бонус — <strong>2 балла (2 USD)</strong> за покупки от 15 USD. Когда выплатите\n    наличными или переводом, отметьте здесь: баллы спишутся, и партнёр\n    получит уведомление о выплате 🔔."],
   cleanupConfirm: ["¿Limpiar datos antiguos ahora?\n\nSe borran las notificaciones de más de 1 semana y las ventas y movimientos de más de 2 semanas.\nNo se borran perfiles, saldos ni ligas de referidos.\n\nEsto no se puede deshacer.", "Clean up old data now?\n\nNotifications older than 1 week and sales and activity older than 2 weeks will be deleted.\nProfiles, balances, and referral links are not deleted.\n\nThis cannot be undone.", "Limpar dados antigos agora?\n\nSerão apagadas notificações com mais de 1 semana e vendas e movimentos com mais de 2 semanas.\nPerfis, saldos e vínculos de indicação não são apagados.\n\nIsso não pode ser desfeito.", "Очистить старые данные сейчас?\n\nУведомления старше 1 недели, а также продажи и операции старше 2 недель будут удалены.\nПрофили, балансы и реферальные связи не удаляются.\n\nЭто действие нельзя отменить."],
   cleanupDone: ["🧹 Limpieza lista: {notifications} notificaciones, {sales} ventas y {movements} movimientos antiguos borrados.", "🧹 Cleanup done: {notifications} notifications, {sales} sales, and {movements} old activity entries deleted.", "🧹 Limpeza pronta: {notifications} notificações, {sales} vendas e {movements} movimentos antigos apagados.", "🧹 Очистка готова: удалено уведомлений: {notifications}, продаж: {sales}, старых операций: {movements}."],
   cleanupFailed: ["No se pudo limpiar.", "Cleanup failed.", "Não foi possível limpar.", "Не удалось выполнить очистку."],
@@ -1250,15 +1256,15 @@ var I18N = {
   notificationsLabel: ["Notificaciones", "Notifications", "Notificações", "Уведомления"],
   unreadSuffix: [", {count} sin leer", ", {count} unread", ", {count} não lidas", ", {count} непрочитанных"],
   notifReferralSignupTitle: ["👥 ¡Nuevo referido!", "👥 New referral!", "👥 Novo indicado!", "👥 Новый реферал!"],
-  notifReferralSignupBody: ["{name} se registró usando tu código de referencia. Cuando haga una compra, ganas 2 puntos (2 USD).", "{name} signed up using your referral code. When they make a purchase, you earn 2 points (2 USD).", "{name} se cadastrou usando seu código de indicação. Quando fizer uma compra, você ganha 2 pontos (2 USD).", "{name} зарегистрировался по вашему реферальному коду. Когда он совершит покупку, вы получите 2 балла (2 USD)."],
+  notifReferralSignupBody: ["{name} se registró usando tu código de referencia. Cuando haga una compra de 15 USD o más, ganas 2 puntos (2 USD).", "{name} signed up using your referral code. When they make a purchase of 15 USD or more, you earn 2 points (2 USD).", "{name} se cadastrou usando seu código de indicação. Quando fizer uma compra de 15 USD ou mais, você ganha 2 pontos (2 USD).", "{name} зарегистрировался по вашему реферальному коду. Когда он совершит покупку от 15 USD, вы получите 2 балла (2 USD)."],
   someone: ["Alguien", "Someone", "Alguém", "Кто-то"],
   notifReferralBonusTitle: ["🎁 ¡Ganaste 2 USD!", "🎁 You earned 2 USD!", "🎁 Você ganhou 2 USD!", "🎁 Вы заработали 2 USD!"],
-  notifReferralBonusBody: ["Un referido tuyo hizo una compra y ganaste 2 USD (2 puntos). Cada punto es equivalente a 1 USD.", "One of your referrals made a purchase and you earned 2 USD (2 points). Each point is worth 1 USD.", "Um indicado seu fez uma compra e você ganhou 2 USD (2 pontos). Cada ponto equivale a 1 USD.", "Ваш реферал совершил покупку, и вы заработали 2 USD (2 балла). Каждый балл равен 1 USD."],
+  notifReferralBonusBody: ["Un referido tuyo hizo una compra de 15 USD o más y ganaste 2 USD (2 puntos). Cada punto es equivalente a 1 USD.", "One of your referrals made a purchase of 15 USD or more and you earned 2 USD (2 points). Each point is worth 1 USD.", "Um indicado seu fez uma compra de 15 USD ou mais e você ganhou 2 USD (2 pontos). Cada ponto equivale a 1 USD.", "Ваш реферал совершил покупку от 15 USD, и вы заработали 2 USD (2 балла). Каждый балл равен 1 USD."],
   notifReferralPaidTitle: ["💵 ¡Ya te pagaron!", "💵 You've been paid!", "💵 Você já foi pago!", "💵 Вам выплатили!"],
   notifReferralPaidBody: ["Ya te pagaron tus 2 USD de bono por referencia. Se descontaron 2 puntos de tu saldo.", "Your 2 USD referral bonus has been paid. 2 points were deducted from your balance.", "Seu bônus de indicação de 2 USD já foi pago. 2 pontos foram descontados do seu saldo.", "Ваш реферальный бонус 2 USD выплачен. С баланса списано 2 балла."],
   notifReferralPromotedTitle: ["🤝 ¡Ya eres referenciador!", "🤝 You're now a referrer!", "🤝 Você agora é um indicador!", "🤝 Теперь вы партнёр!"],
-  notifReferralPromotedBody: ["Te convertiste en referenciador. Tu código de referencia es {code}: compártelo y gana 2 puntos (2 USD) por cada compra de tus referidos.", "You've become a referrer. Your referral code is {code}: share it and earn 2 points (2 USD) for every purchase your referrals make.", "Você se tornou um indicador. Seu código de indicação é {code}: compartilhe e ganhe 2 pontos (2 USD) por cada compra dos seus indicados.", "Вы стали партнёром. Ваш реферальный код: {code}. Делитесь им и получайте 2 балла (2 USD) за каждую покупку ваших рефералов."],
-  notifReferralPromotedBodyGeneric: ["Te convertiste en referenciador. Comparte tu código y gana 2 puntos (2 USD) por cada compra de tus referidos.", "You've become a referrer. Share your code and earn 2 points (2 USD) for every purchase your referrals make.", "Você se tornou um indicador. Compartilhe seu código e ganhe 2 pontos (2 USD) por cada compra dos seus indicados.", "Вы стали партнёром. Делитесь своим кодом и получайте 2 балла (2 USD) за каждую покупку ваших рефералов."],
+  notifReferralPromotedBody: ["Te convertiste en referenciador. Tu código de referencia es {code}: compártelo y gana 2 puntos (2 USD) por cada compra de 15 USD o más de tus referidos.", "You've become a referrer. Your referral code is {code}: share it and earn 2 points (2 USD) for every purchase of 15 USD or more your referrals make.", "Você se tornou um indicador. Seu código de indicação é {code}: compartilhe e ganhe 2 pontos (2 USD) por cada compra de 15 USD ou mais dos seus indicados.", "Вы стали партнёром. Ваш реферальный код: {code}. Делитесь им и получайте 2 балла (2 USD) за каждую покупку от 15 USD ваших рефералов."],
+  notifReferralPromotedBodyGeneric: ["Te convertiste en referenciador. Comparte tu código y gana 2 puntos (2 USD) por cada compra de 15 USD o más de tus referidos.", "You've become a referrer. Share your code and earn 2 points (2 USD) for every purchase of 15 USD or more your referrals make.", "Você se tornou um indicador. Compartilhe seu código e ganhe 2 pontos (2 USD) por cada compra de 15 USD ou mais dos seus indicados.", "Вы стали партнёром. Делитесь своим кодом и получайте 2 балла (2 USD) за каждую покупку от 15 USD ваших рефералов."],
   notifPointsEarnedTitle: ["🏆 ¡Ganaste puntos!", "🏆 You earned points!", "🏆 Você ganhou pontos!", "🏆 Вы получили баллы!"],
   notifPointsEarnedBody: ["Ganaste {points} puntos por tu compra. Cada punto es equivalente a 1 USD.", "You earned {points} points from your purchase. Each point is worth 1 USD.", "Você ganhou {points} pontos pela sua compra. Cada ponto equivale a 1 USD.", "Вы получили {points} баллов за покупку. Каждый балл равен 1 USD."],
   notifPointsEarnedBodyGeneric: ["Ganaste puntos por tu compra. Cada punto es equivalente a 1 USD.", "You earned points from your purchase. Each point is worth 1 USD.", "Você ganhou pontos pela sua compra. Cada ponto equivale a 1 USD.", "Вы получили баллы за покупку. Каждый балл равен 1 USD."],
@@ -1278,7 +1284,7 @@ var I18N = {
   deleteUser: ["🗑️ Eliminar usuario", "🗑️ Delete user", "🗑️ Excluir usuário", "🗑️ Удалить пользователя"],
   deleteUserTitle: ["Eliminar usuario inactivo", "Delete inactive user", "Excluir usuário inativo", "Удалить неактивного пользователя"],
   createReferrerTitle: ["🤝 Crear referenciador", "🤝 Create referrer", "🤝 Criar indicador", "🤝 Создать партнёра"],
-  createReferrerHint: ["Crea la cuenta de tu empleado referenciador. Al guardarla se\n    genera su <strong>código de referencia único de 4 números</strong>. Él entra\n    normal con su ID o su correo y gana <strong>2 puntos</strong> por cada compra\n    de las personas que se registren con su código (cada punto = 1 USD).", "Create your referrer employee's account. When you save it,\n    their <strong>unique 4-digit referral code</strong> is generated. They log in\n    normally with their ID or email and earn <strong>2 points</strong> for every purchase\n    by people who sign up with their code (each point = 1 USD).", "Crie a conta do seu funcionário indicador. Ao salvar,\n    o <strong>código de indicação único de 4 números</strong> é gerado. Ele entra\n    normalmente com ID ou e-mail e ganha <strong>2 pontos</strong> por cada compra\n    das pessoas que se cadastrarem com o código dele (cada ponto = 1 USD).", "Создайте аккаунт сотрудника-партнёра. При сохранении будет создан\n    его <strong>уникальный 4-значный реферальный код</strong>. Он входит\n    как обычно по ID или почте и получает <strong>2 балла</strong> за каждую покупку\n    людей, зарегистрировавшихся по его коду (каждый балл = 1 USD)."],
+  createReferrerHint: ["Crea la cuenta de tu empleado referenciador. Al guardarla se\n    genera su <strong>código de referencia único de 4 números</strong>. Él entra\n    normal con su ID o su correo y gana <strong>2 puntos</strong> por cada compra de 15 USD o más\n    de las personas que se registren con su código (cada punto = 1 USD).", "Create your referrer employee's account. When you save it,\n    their <strong>unique 4-digit referral code</strong> is generated. They log in\n    normally with their ID or email and earn <strong>2 points</strong> for every purchase of 15 USD or more\n    by people who sign up with their code (each point = 1 USD).", "Crie a conta do seu funcionário indicador. Ao salvar,\n    o <strong>código de indicação único de 4 números</strong> é gerado. Ele entra\n    normalmente com ID ou e-mail e ganha <strong>2 pontos</strong> por cada compra de 15 USD ou mais\n    das pessoas que se cadastrarem com o código dele (cada ponto = 1 USD).", "Создайте аккаунт сотрудника-партнёра. При сохранении будет создан\n    его <strong>уникальный 4-значный реферальный код</strong>. Он входит\n    как обычно по ID или почте и получает <strong>2 балла</strong> за каждую покупку от 15 USD\n    людей, зарегистрировавшихся по его коду (каждый балл = 1 USD)."],
   nameInGame: ["Nombre en el juego", "In-game name", "Nome no jogo", "Имя в игре"],
   theirPlayerIdPlaceholder: ["Su ID exacto dentro del juego", "Their exact in-game ID", "O ID exato dele no jogo", "Его точный ID в игре"],
   theirEmailPlaceholder: ["Ej. sucorreo@gmail.com", "E.g. theiremail@gmail.com", "Ex. emaildele@gmail.com", "Напр. egopochta@gmail.com"],
@@ -1409,15 +1415,15 @@ var I18N = {
   referralUsdNotice: ["💵 Comparte la página junto con tu código de referencia a gente a la que solamente el juego le venda en USD (dólares), como Estados Unidos, Colombia, El Salvador, Paraguay, etc.", "💵 Share the page together with your referral code with people to whom the game only sells in USD (dollars), such as the United States, Colombia, El Salvador, Paraguay, etc.", "💵 Compartilhe a página junto com seu código de indicação para pessoas para quem o jogo só vende em USD (dólares), como Estados Unidos, Colômbia, El Salvador, Paraguai, etc.", "💵 Делитесь страницей вместе со своим реферальным кодом с людьми, которым игра продаёт только в USD (долларах), например из США, Колумбии, Сальвадора, Парагвая и т. д."],
   referralsTitle: ["🤝 Referencias", "🤝 Referrals", "🤝 Indicações", "🤝 Рефералы"],
   programTitle: ["🤝 Programa de referenciadores", "🤝 Referrer program", "🤝 Programa de indicadores", "🤝 Партнёрская программа"],
-  programInvite: ["¿Quieres ganar puntos invitando gente? Forma parte del programa de referenciadores y gana <strong>2 puntos (2 USD)</strong> por cada compra de tus referidos.", "Want to earn points by inviting people? Join the referrer program and earn <strong>2 points (2 USD)</strong> for every purchase your referrals make.", "Quer ganhar pontos convidando pessoas? Faça parte do programa de indicadores e ganhe <strong>2 pontos (2 USD)</strong> por cada compra dos seus indicados.", "Хотите получать баллы, приглашая людей? Участвуйте в партнёрской программе и получайте <strong>2 балла (2 USD)</strong> за каждую покупку ваших рефералов."],
+  programInvite: ["¿Quieres ganar puntos invitando gente? Forma parte del programa de referenciadores y gana <strong>2 puntos (2 USD)</strong> por cada compra de 15 USD o más de tus referidos.", "Want to earn points by inviting people? Join the referrer program and earn <strong>2 points (2 USD)</strong> for every purchase of 15 USD or more your referrals make.", "Quer ganhar pontos convidando pessoas? Faça parte do programa de indicadores e ganhe <strong>2 pontos (2 USD)</strong> por cada compra de 15 USD ou mais dos seus indicados.", "Хотите получать баллы, приглашая людей? Участвуйте в партнёрской программе и получайте <strong>2 балла (2 USD)</strong> за каждую покупку от 15 USD ваших рефералов."],
   moreInfo: ["Más información", "More information", "Mais informações", "Подробнее"],
   programModalTitle: ["🤝 Programa de referenciadores", "🤝 Referrer program", "🤝 Programa de indicadores", "🤝 Партнёрская программа"],
-  programWhat: ["Un <strong>referenciador</strong> es un jugador que invita a otras personas a comprar aquí. Cuando tus referidos compran, tú ganas puntos automáticamente.", "A <strong>referrer</strong> is a player who invites other people to shop here. When your referrals buy, you earn points automatically.", "Um <strong>indicador</strong> é um jogador que convida outras pessoas a comprar aqui. Quando seus indicados compram, você ganha pontos automaticamente.", "<strong>Партнёр</strong> — это игрок, который приглашает других покупать здесь. Когда ваши рефералы совершают покупки, вы автоматически получаете баллы."],
+  programWhat: ["Un <strong>referenciador</strong> es un jugador que invita a otras personas a comprar aquí. Cuando tus referidos hacen compras de 15 USD o más, tú ganas puntos automáticamente.", "A <strong>referrer</strong> is a player who invites other people to shop here. When your referrals make purchases of 15 USD or more, you earn points automatically.", "Um <strong>indicador</strong> é um jogador que convida outras pessoas a comprar aqui. Quando seus indicados fazem compras de 15 USD ou mais, você ganha pontos automaticamente.", "<strong>Партнёр</strong> — это игрок, который приглашает других покупать здесь. Когда ваши рефералы совершают покупки от 15 USD, вы автоматически получаете баллы."],
   programCode: ["Al formar parte del programa se te generará un <strong>código de referencia al azar de 4 números</strong>, único para ti.", "When you join the program, a <strong>random 4-digit referral code</strong> will be generated just for you.", "Ao fazer parte do programa, será gerado um <strong>código de indicação aleatório de 4 números</strong>, único para você.", "При вступлении в программу для вас будет создан <strong>случайный 4-значный реферальный код</strong>, уникальный только для вас."],
   programShareNew: ["Comparte la página junto con tu código a personas que <strong>aún no estén registradas</strong> en la página.", "Share the page together with your code with people who are <strong>not registered yet</strong> on the page.", "Compartilhe a página junto com seu código para pessoas que <strong>ainda não estejam cadastradas</strong> na página.", "Делитесь страницей вместе со своим кодом с людьми, которые <strong>ещё не зарегистрированы</strong> на странице."],
   programCodeCorrect: ["⚠️ Es muy importante que la persona referida ponga <strong>bien tu número/código de referencia</strong> al registrarse: solo así queda ligada a ti y se generan tus beneficios.", "⚠️ It is very important that the referred person enters <strong>your referral number/code correctly</strong> when signing up: that is the only way they are linked to you and your benefits are generated.", "⚠️ É muito importante que a pessoa indicada coloque <strong>corretamente o seu número/código de indicação</strong> ao se cadastrar: só assim ela fica vinculada a você e seus benefícios são gerados.", "⚠️ Очень важно, чтобы приглашённый человек <strong>правильно указал ваш реферальный номер/код</strong> при регистрации: только так он будет привязан к вам и ваши бонусы будут начисляться."],
-  programBenefit: ["Por <strong>cada compra</strong> que haga tu referido o tus referidos, ganas <strong>2 puntos</strong>.", "For <strong>every purchase</strong> made by your referral or referrals, you earn <strong>2 points</strong>.", "Por <strong>cada compra</strong> que seu indicado ou seus indicados fizerem, você ganha <strong>2 pontos</strong>.", "За <strong>каждую покупку</strong> вашего реферала или рефералов вы получаете <strong>2 балла</strong>."],
-  programAuto: ["Esos puntos aparecerán <strong>automáticamente en tu saldo de puntos</strong> cuando la persona referida haya hecho la compra y la haya pagado. Cada punto es equivalente a <strong>1 USD</strong>.", "Those points will appear <strong>automatically in your points balance</strong> once the referred person has made and paid for the purchase. Each point is worth <strong>1 USD</strong>.", "Esses pontos aparecerão <strong>automaticamente no seu saldo de pontos</strong> quando a pessoa indicada tiver feito e pago a compra. Cada ponto equivale a <strong>1 USD</strong>.", "Эти баллы появятся <strong>автоматически на вашем балансе</strong>, когда приглашённый человек совершит и оплатит покупку. Каждый балл равен <strong>1 USD</strong>."],
+  programBenefit: ["Por <strong>cada compra de 15 USD o más</strong> que haga tu referido o tus referidos, ganas <strong>2 puntos</strong>.", "For <strong>every purchase of 15 USD or more</strong> made by your referral or referrals, you earn <strong>2 points</strong>.", "Por <strong>cada compra de 15 USD ou mais</strong> que seu indicado ou seus indicados fizerem, você ganha <strong>2 pontos</strong>.", "За <strong>каждую покупку от 15 USD</strong> вашего реферала или рефералов вы получаете <strong>2 балла</strong>."],
+  programAuto: ["Esos puntos aparecerán <strong>automáticamente en tu saldo de puntos</strong> cuando la persona referida haya hecho y pagado una compra de 15 USD o más. Cada punto es equivalente a <strong>1 USD</strong>.", "Those points will appear <strong>automatically in your points balance</strong> once the referred person has made and paid for a purchase of 15 USD or more. Each point is worth <strong>1 USD</strong>.", "Esses pontos aparecerão <strong>automaticamente no seu saldo de pontos</strong> quando a pessoa indicada tiver feito e pago uma compra de 15 USD ou mais. Cada ponto equivale a <strong>1 USD</strong>.", "Эти баллы появятся <strong>автоматически на вашем балансе</strong>, когда приглашённый человек совершит и оплатит покупку от 15 USD. Каждый балл равен <strong>1 USD</strong>."],
   joinProgram: ["Formar parte del programa", "Join the program", "Fazer parte do programa", "Стать участником программы"],
   joinProgramSuccess: ["🤝 ¡Ya formas parte del programa! Tu código de referencia es {code}. Compártelo desde tu pestaña de Referencias.", "🤝 You're now part of the program! Your referral code is {code}. Share it from your Referrals tab.", "🤝 Você já faz parte do programa! Seu código de indicação é {code}. Compartilhe na sua aba de Indicações.", "🤝 Вы теперь участник программы! Ваш реферальный код: {code}. Делитесь им во вкладке «Рефералы»."],
   joinProgramFailed: ["No se pudo activar tu perfil de referenciador. Inténtalo otra vez.", "Your referrer profile could not be activated. Please try again.", "Não foi possível ativar seu perfil de indicador. Tente novamente.", "Не удалось активировать ваш партнёрский профиль. Попробуйте ещё раз."],
@@ -1449,6 +1455,12 @@ var I18N = {
   tapSeeReferrals: ["Toca para ver tus referencias 👉", "Tap to see your referrals 👉", "Toque para ver suas indicações 👉", "Нажмите, чтобы посмотреть рефералов 👉"],
   tapSeeAdmin: ["Toca para abrir el panel de administrador 👉", "Tap to open the administrator panel 👉", "Toque para abrir o painel de administrador 👉", "Нажмите, чтобы открыть панель администратора 👉"],
   tapSeePoints: ["Toca para ver tus puntos 👉", "Tap to see your points 👉", "Toque para ver seus pontos 👉", "Нажмите, чтобы посмотреть ваши баллы 👉"],
+  adminShortcuts: ["⚡ Accesos directos", "⚡ Shortcuts", "⚡ Atalhos", "⚡ Быстрый доступ"],
+  shortcutPlayers: ["👥 Jugadores", "👥 Players", "👥 Jogadores", "👥 Игроки"],
+  shortcutBonuses: ["🤝 Bonos por referencia", "🤝 Referral bonuses", "🤝 Bônus por indicação", "🤝 Реферальные бонусы"],
+  shortcutAdjust: ["✏️ Ajustar puntos", "✏️ Adjust points", "✏️ Ajustar pontos", "✏️ Корректировка баллов"],
+  shortcutRole: ["🎭 Rol", "🎭 Role", "🎭 Função", "🎭 Роль"],
+  playerShortcuts: ["⚡ Accesos del jugador: {name}", "⚡ Player shortcuts: {name}", "⚡ Atalhos do jogador: {name}", "⚡ Быстрый доступ к игроку: {name}"],
   // __I18N_MORE__
 };
 function t(key, vars) {
@@ -2456,7 +2468,7 @@ function adminDebtsSection(player) {
   if (!player || G?.role !== "admin") return "";
   let debts = adminDebtsFor === player.id ? adminDebts : [],
     total = debtTotal(debts);
-  return `<section class="card debts-admin-card">
+  return `<section class="card debts-admin-card admin-anchor" id="admin-debts">
     <h2>${t("debtsTitle")}</h2>
     <p><strong>${t("debtsTotal", { amount: k(String(total)) })}</strong></p>
     ${adminDebtsError ? `<p class="notice">${t("debtsUnavailable")}</p>` : ""}
@@ -2643,7 +2655,7 @@ function homeCard() {
 }
 function adminPaymentDetailsForm() {
   return `
-  <section class="card">
+  <section class="card admin-anchor" id="admin-payment-details">
     <h2>${t("editPaymentDetails")}</h2>
     <p class="hint">${t("editPaymentHint")}</p>
     <form id="payment-details-form">
@@ -3253,7 +3265,7 @@ function adminBonusesSection(e) {
       )
       .join("")}</ul>`;
   return `
-  <section class="card">
+  <section class="card admin-anchor" id="admin-bonuses">
     <h2>${t("bonusesOf", { name: j(e.username || t("referrerFallback")) })}</h2>
     <p class="hint">${t("bonusesHint")}</p>
     ${body}
@@ -3858,7 +3870,7 @@ function za(e) {
       ? `
   <section class="card">
     <h2>${n ? t("editOffer") : t("publishOffer")}</h2>
-    <form id="offer-form">
+    <form id="offer-form" class="admin-anchor">
       <label>${t("offerTitle")}
         <input name="title" required maxlength="120" value="${j(n?.title ?? "")}"
                placeholder="${t("offerTitlePlaceholder")}" />
@@ -4096,6 +4108,42 @@ function qa(e) {
     </button>
   </nav>`;
 }
+function adminShortcutBtn(target, label, tab) {
+  return `<button type="button" class="secondary admin-shortcut" data-action="admin-shortcut" data-target="${target}"${tab ? ` data-tab="${tab}"` : ""}>${label}</button>`;
+}
+function adminShortcutsBar(selected) {
+  return `<section class="card admin-shortcuts-card">
+    <h2>${t("adminShortcuts")}</h2>
+    <div class="admin-shortcuts">
+      ${adminShortcutBtn("admin-players", t("shortcutPlayers"))}
+      ${adminShortcutBtn("admin-create-referrer", t("createReferrerTitle"))}
+      ${adminShortcutBtn("admin-sale", t("registerSale"))}
+      ${selected ? adminShortcutBtn("admin-debts", t("debtsTitle")) : ""}
+      ${selected && (selected.is_referrer || selected.referral_code) ? adminShortcutBtn("admin-bonuses", t("shortcutBonuses")) : ""}
+      ${adminShortcutBtn("admin-recent-sales", t("recentSales"))}
+      ${adminShortcutBtn("offer-form", t("publishOffer"), "ofertas")}
+      ${adminShortcutBtn("admin-payment-details", t("editPaymentDetails"))}
+      ${adminShortcutBtn("", t("statsTitle"), "estadisticas")}
+      ${adminShortcutBtn("admin-cleanup", t("cleanupTitle"))}
+    </div>
+    ${selected ? adminPlayerShortcuts(selected) : ""}
+  </section>`;
+}
+function adminPlayerShortcuts(player) {
+  return `<p class="hint admin-player-shortcuts-title">${t("playerShortcuts", { name: j(player.username || t("noName")) })}</p>
+    <div class="admin-shortcuts">
+      ${adminShortcutBtn("admin-sale", t("registerSale"))}
+      ${adminShortcutBtn("admin-debts", t("debtsTitle"))}
+      ${player.is_referrer || player.referral_code ? adminShortcutBtn("admin-bonuses", t("shortcutBonuses")) : ""}
+      ${adminShortcutBtn("redeem-form", t("redeemPoints"))}
+      ${adminShortcutBtn("adjust-form", t("shortcutAdjust"))}
+      ${adminShortcutBtn("admin-player-role", t("shortcutRole"))}
+      ${adminShortcutBtn("admin-recent-sales", t("recentSales"))}
+    </div>`;
+}
+function adminPlayerShortcutsBar(player) {
+  return `<section class="card admin-shortcuts-card">${adminPlayerShortcuts(player)}</section>`;
+}
 function Ja() {
   let e = Ae.find((n) => n.id === ee) ?? null,
     a = (n) => {
@@ -4105,7 +4153,8 @@ function Ja() {
         : n;
     };
   return `
-  <section class="card">
+  ${adminShortcutsBar(e)}
+  <section class="card admin-anchor" id="admin-players">
     <h2>${t("adminPanel")}</h2>
     <p class="muted">${t("accountsAndSales", { accounts: Ae.length, sales: Le.length })}</p>
     <button class="secondary" data-action="nav" data-tab="estadisticas">${t("seeStatsBtn")}</button>
@@ -4137,7 +4186,7 @@ function Ja() {
           ${n.is_referrer && n.referral_code ? `<span>${t("codeLabel")} <strong>${j(n.referral_code)}</strong></span>` : ""}
           ${n.referred_by ? `<span>${t("referredBadge")}</span>` : ""}
         </div>
-        <div class="role-controls">
+        <div class="role-controls admin-anchor" ${n.id === ee ? 'id="admin-player-role"' : ""}>
           <label>${t("changeRole")}
             <select data-role-select data-id="${n.id}" ${n.id === G?.id || R ? "disabled" : ""}>
               <option value="player" ${effectiveRole(n) === "player" ? "selected" : ""}>${t("playerRole")}</option>
@@ -4160,7 +4209,7 @@ function Ja() {
     </ul>
   </section>
 
-  <section class="card">
+  <section class="card admin-anchor" id="admin-create-referrer">
     <h2>${t("createReferrerTitle")}</h2>
     <p class="hint">${t("createReferrerHint")}</p>
     <form id="create-referrer-form">
@@ -4183,7 +4232,8 @@ function Ja() {
     </form>
   </section>
 
-  <section class="card">
+  ${e ? adminPlayerShortcutsBar(e) : ""}
+  <section class="card admin-anchor" id="admin-sale">
     <h2>${t("registerSale")}</h2>
     ${
       e
@@ -4216,7 +4266,7 @@ function Ja() {
       </label>
       <button class="primary" id="sale-submit-btn" type="submit" ${R ? "disabled" : ""}>${t("registerSaleBtn")}</button>
     </form>
-    <form id="redeem-form" class="redeem-box">
+    <form id="redeem-form" class="redeem-box admin-anchor">
       <h3 class="subhead">${t("redeemPoints")}</h3>
       <p class="hint">${t("redeemHint", { balance: k(e.points_balance) })}</p>
       <label>${t("pointsToRedeem")}
@@ -4228,7 +4278,7 @@ function Ja() {
       <p class="hint" id="redeem-preview"></p>
       <button class="primary" type="submit" ${R ? "disabled" : ""}>${t("redeemBtn")}</button>
     </form>
-    <form id="adjust-form">
+    <form id="adjust-form" class="admin-anchor">
       <label>${t("manualAdjust")}
         <input name="delta" inputmode="decimal" required placeholder="${t("examplePrefix")} 2.5 / -1.25" autocomplete="off" />
       </label>
@@ -4245,7 +4295,7 @@ function Ja() {
 
   ${adminBonusesSection(e)}
 
-  <section class="card">
+  <section class="card admin-anchor" id="admin-recent-sales">
     <h2>${t("recentSales")}</h2>
     ${
       Le.length
@@ -4268,7 +4318,7 @@ function Ja() {
 
   ${adminPaymentDetailsForm()}
 
-  <section class="card">
+  <section class="card admin-anchor" id="admin-cleanup">
     <h2>${t("cleanupTitle")}</h2>
     <p class="hint">${t("cleanupHint")}</p>
     <button class="secondary" data-action="cleanup-now" ${R ? "disabled" : ""}>${t("cleanupNowBtn")}</button>
@@ -5086,6 +5136,17 @@ function Dn() {
           await loadAdminStats(); T(); return;
         }
         if (C === "refresh-stats") { await loadAdminStats(); T(); return; }
+        if (C === "admin-shortcut") {
+          let target = M.dataset.target, tab = M.dataset.tab;
+          if (tab === "estadisticas") {
+            we = "estadisticas"; fe = !1;
+            await loadAdminStats(); T(); return;
+          }
+          if (tab && tab !== we) { we = tab; fe = !1; T(); }
+          if (target)
+            document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" });
+          return;
+        }
         if (C === "nav") ((we = M.dataset.tab ?? "inicio"), (fe = !1), T());
         if (C === "logout") ((fe = !1), await Da(), (we = "inicio"), (lt = "id"), (ta = "login"), T());
         if (C === "confirm-redeem") {
