@@ -816,6 +816,12 @@ input[type="file"] { padding: 11px 14px; font-size: 15px; }
 
 .snowflake{width:auto;height:auto;border-radius:0;background:none;box-shadow:none;color:rgba(255,255,255,.95);text-shadow:0 0 7px rgba(186,230,253,.95),0 0 2px #fff;line-height:1;}
 @keyframes snow-fall{0%{transform:translate3d(0,-24px,0) rotate(0deg)}50%{transform:translate3d(calc(var(--drift,0px)/2),52dvh,0) rotate(180deg)}100%{transform:translate3d(var(--drift,0px),105dvh,0) rotate(360deg)}}
+
+.debt-card{border-color:rgba(250,204,21,.65);background:linear-gradient(160deg,rgba(250,204,21,.14),transparent 55%),linear-gradient(160deg,var(--panel),var(--panel-2));}
+.debt-card h2{color:#fde68a;}
+.debt-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+.debt-actions button{width:auto;margin:0;padding:9px 13px;}
+.debt-modal{max-height:calc(100dvh - 32px);overflow-y:auto;text-align:left;color:#fff;}
 </style>
   </head>
   <body>
@@ -858,6 +864,11 @@ input[type="file"] { padding: 11px 14px; font-size: 15px; }
   adminStats = null,
   adminStatsError = "",
   adminStatsLoaded = !1,
+  myDebt = null,
+  adminDebts = [],
+  adminDebtsFor = null,
+  adminDebtsError = "",
+  debtAction = null,
   Et,
   R = !1,
   de = document.getElementById("root");
@@ -902,9 +913,9 @@ var I18N = {
   music: ["Música", "Music", "Música", "Музыка"],
   effects: ["Efectos", "Effects", "Efeitos", "Эффекты"],
   audioGroup: ["Música y efectos de sonido", "Music and sound effects", "Música e efeitos sonoros", "Музыка и звуковые эффекты"],
-  musicTitle: ["Música temática gánster", "Gangster theme music", "Música temática de gângster", "Гангстерская музыка"],
+  musicTitle: ["Música navideña", "Christmas music", "Música de Natal", "Рождественская музыка"],
   effectsTitle: ["Efectos de sonido", "Sound effects", "Efeitos sonoros", "Звуковые эффекты"],
-  musicOn: ["🎵 Música gánster activada. Tócala otra vez para pausarla.", "🎵 Gangster music on. Tap again to pause it.", "🎵 Música de gângster ativada. Toque de novo para pausar.", "🎵 Гангстерская музыка включена. Нажмите ещё раз, чтобы поставить на паузу."],
+  musicOn: ["🎄 Música navideña activada. Tócala otra vez para silenciarla.", "🎄 Christmas music on. Tap again to mute it.", "🎄 Música de Natal ativada. Toque de novo para silenciar.", "🎄 Рождественская музыка включена. Нажмите ещё раз, чтобы выключить."],
   showPassword: ["Mostrar contraseña", "Show password", "Mostrar senha", "Показать пароль"],
   hidePassword: ["Ocultar contraseña", "Hide password", "Ocultar senha", "Скрыть пароль"],
   show: ["👁️ Mostrar", "👁️ Show", "👁️ Mostrar", "👁️ Показать"],
@@ -1149,6 +1160,58 @@ var I18N = {
   noStatsUsers: ["Todavía no hay compras registradas.", "No purchases recorded yet.", "Ainda não há compras registradas.", "Покупок пока нет."],
   statsLast30: ["📅 Ventas por día (últimos 30 días)", "📅 Sales per day (last 30 days)", "📅 Vendas por dia (últimos 30 dias)", "📅 Продажи по дням (последние 30 дней)"],
   seeStatsBtn: ["📊 Ver estadísticas", "📊 View statistics", "📊 Ver estatísticas", "📊 Смотреть статистику"],
+
+  salePaymentStatus: ["Estado del pago", "Payment status", "Status do pagamento", "Статус оплаты"],
+  salePaid: ["✅ Ya pagada (puntos ahora)", "✅ Already paid (points now)", "✅ Já paga (pontos agora)", "✅ Уже оплачено (баллы сейчас)"],
+  salePending: ["⏳ Pendiente (suma a deuda, sin puntos)", "⏳ Pending (adds to debt, no points)", "⏳ Pendente (soma à dívida, sem pontos)", "⏳ Ожидает оплаты (в долг, без баллов)"],
+  registerDebtBtn: ["⏳ Registrar venta pendiente / deuda", "⏳ Register pending sale / debt", "⏳ Registrar venda pendente / dívida", "⏳ Зарегистрировать продажу в долг"],
+  salePendingPreview: ["⏳ Venta pendiente: se suma ${amount} USD a la deuda. No se dan puntos ni bono hasta registrar abonos.", "⏳ Pending sale: ${amount} USD is added to the debt. No points or bonus until payments are registered.", "⏳ Venda pendente: ${amount} USD entra na dívida. Sem pontos nem bônus até registrar pagamentos.", "⏳ Продажа в долг: ${amount} USD добавится к долгу. Баллы и бонус — только после оплат."],
+  debtCreatedToast: ["⏳ Deuda registrada: ${amount} USD pendientes para {name}. Sin puntos hasta que abone.", "⏳ Debt registered: ${amount} USD pending for {name}. No points until they pay.", "⏳ Dívida registrada: ${amount} USD pendentes para {name}. Sem pontos até pagar.", "⏳ Долг зарегистрирован: ${amount} USD за {name}. Баллы после оплаты."],
+  debtCreateFailed: ["No se pudo registrar la deuda.", "The debt could not be registered.", "Não foi possível registrar a dívida.", "Не удалось зарегистрировать долг."],
+  myDebtTitle: ["💳 Tu deuda pendiente: ${amount} USD", "💳 Your pending debt: ${amount} USD", "💳 Sua dívida pendente: ${amount} USD", "💳 Ваш долг: ${amount} USD"],
+  myDebtHint: ["Solo pagos pendientes. Tus puntos se acreditan conforme el administrador registre tus abonos (5% de cada abono).", "Pending payments only. Your points are credited as the administrator registers your payments (5% of each payment).", "Só pagamentos pendentes. Seus pontos entram conforme o administrador registra seus pagamentos (5% de cada um).", "Только неоплаченное. Баллы начисляются по мере регистрации оплат администратором (5% от каждой)."],
+  debtRemaining: ["Restan ${amount} USD", "${amount} USD remaining", "Restam ${amount} USD", "Осталось ${amount} USD"],
+  debtOriginal: ["Deuda original ${amount} USD", "Original debt ${amount} USD", "Dívida original ${amount} USD", "Первоначальный долг ${amount} USD"],
+  debtsTitle: ["💳 Deudas del jugador", "💳 Player debts", "💳 Dívidas do jogador", "💳 Долги игрока"],
+  debtsTotal: ["Deuda pendiente total: ${amount} USD", "Total pending debt: ${amount} USD", "Dívida pendente total: ${amount} USD", "Общий долг: ${amount} USD"],
+  noDebts: ["Este jugador no tiene deudas pendientes. 🎉", "This player has no pending debts. 🎉", "Este jogador não tem dívidas pendentes. 🎉", "У этого игрока нет долгов. 🎉"],
+  debtsUnavailable: ["Las deudas aún no están activadas en la base de datos. Ejecuta el SQL v10 para gestionarlas.", "Debts are not enabled in the database yet. Run SQL v10 to manage them.", "As dívidas ainda não estão ativadas no banco de dados. Execute o SQL v10.", "Долги ещё не включены в базе данных. Выполните SQL v10."],
+  debtPayBtn: ["💵 Abonar", "💵 Add payment", "💵 Registrar pagamento", "💵 Внести оплату"],
+  debtEditBtn: ["✏️ Editar restante", "✏️ Edit remaining", "✏️ Editar restante", "✏️ Изменить остаток"],
+  debtCancelBtn: ["🗑️ Cancelar deuda", "🗑️ Cancel debt", "🗑️ Cancelar dívida", "🗑️ Отменить долг"],
+  debtManualTitle: ["➕ Agregar deuda manual", "➕ Add manual debt", "➕ Adicionar dívida manual", "➕ Добавить долг вручную"],
+  debtManualAmount: ["Monto de la deuda en USD", "Debt amount in USD", "Valor da dívida em USD", "Сумма долга в USD"],
+  debtManualBtn: ["➕ Agregar deuda", "➕ Add debt", "➕ Adicionar dívida", "➕ Добавить долг"],
+  debtManualDone: ["💳 Deuda manual agregada: ${amount} USD.", "💳 Manual debt added: ${amount} USD.", "💳 Dívida manual adicionada: ${amount} USD.", "💳 Долг вручную добавлен: ${amount} USD."],
+  debtPayTitle: ["💵 Registrar abono", "💵 Register payment", "💵 Registrar pagamento", "💵 Зарегистрировать оплату"],
+  debtAdjustTitle: ["✏️ Editar deuda restante", "✏️ Edit remaining debt", "✏️ Editar dívida restante", "✏️ Изменить остаток долга"],
+  debtPayAmount: ["Monto del abono en USD", "Payment amount in USD", "Valor do pagamento em USD", "Сумма оплаты в USD"],
+  debtNewRemaining: ["Nuevo monto restante en USD", "New remaining amount in USD", "Novo valor restante em USD", "Новая сумма остатка в USD"],
+  debtAskPoints: ["¿Quieres registrar sus puntos? Serían {points} puntos (5% de ${amount} USD).", "Do you want to register their points? That would be {points} points (5% of ${amount} USD).", "Quer registrar os pontos? Seriam {points} pontos (5% de ${amount} USD).", "Зарегистрировать баллы? Это {points} баллов (5% от ${amount} USD)."],
+  debtPointsYes: ["✅ Sí, registrar puntos", "✅ Yes, register points", "✅ Sim, registrar pontos", "✅ Да, зарегистрировать баллы"],
+  debtPointsNo: ["🚫 No, sin puntos", "🚫 No, without points", "🚫 Não, sem pontos", "🚫 Нет, без баллов"],
+  debtSaveAdjust: ["💾 Guardar cambio", "💾 Save change", "💾 Salvar alteração", "💾 Сохранить изменение"],
+  debtPayDone: ["💵 Abono registrado. Restan ${remaining} USD{pointsText}.", "💵 Payment registered. ${remaining} USD remaining{pointsText}.", "💵 Pagamento registrado. Restam ${remaining} USD{pointsText}.", "💵 Оплата зарегистрирована. Осталось ${remaining} USD{pointsText}."],
+  debtPayDonePoints: [" y se acreditaron {points} puntos", " and {points} points were credited", " e {points} pontos foram creditados", " и начислено {points} баллов"],
+  debtAdjustDone: ["✏️ Deuda actualizada. Restan ${remaining} USD{pointsText}.", "✏️ Debt updated. ${remaining} USD remaining{pointsText}.", "✏️ Dívida atualizada. Restam ${remaining} USD{pointsText}.", "✏️ Долг обновлён. Осталось ${remaining} USD{pointsText}."],
+  debtCancelConfirm: ["¿Cancelar esta deuda pendiente de ${amount} USD? No se darán puntos por ella.", "Cancel this pending debt of ${amount} USD? No points will be given for it.", "Cancelar esta dívida pendente de ${amount} USD? Não haverá pontos por ela.", "Отменить этот долг на ${amount} USD? Баллы за него не начислятся."],
+  debtCancelDone: ["✅ Deuda cancelada.", "✅ Debt cancelled.", "✅ Dívida cancelada.", "✅ Долг отменён."],
+  debtActionFailed: ["No se pudo completar la acción de deuda.", "The debt action could not be completed.", "Não foi possível concluir a ação da dívida.", "Не удалось выполнить действие с долгом."],
+  debtInvalidAmount: ["Escribe un monto válido mayor que cero y no mayor que la deuda restante.", "Enter a valid amount greater than zero and no more than the remaining debt.", "Informe um valor válido maior que zero e não maior que a dívida restante.", "Введите корректную сумму больше нуля и не больше остатка долга."],
+  debtInvalidRemaining: ["Escribe un restante válido (0 o más).", "Enter a valid remaining amount (0 or more).", "Informe um restante válido (0 ou mais).", "Введите корректный остаток (0 или больше)."],
+  statDebtPending: ["💳 Deuda pendiente de clientes", "💳 Customers' pending debt", "💳 Dívida pendente de clientes", "💳 Долг клиентов"],
+  statDebtCount: ["Deudas pendientes", "Pending debts", "Dívidas pendentes", "Неоплаченных долгов"],
+  statDebtClients: ["Clientes con deuda", "Customers with debt", "Clientes com dívida", "Клиентов с долгом"],
+  colDebt: ["Deuda", "Debt", "Dívida", "Долг"],
+  notifDebtCreatedTitle: ["💳 Deuda pendiente registrada", "💳 Pending debt registered", "💳 Dívida pendente registrada", "💳 Долг зарегистрирован"],
+  notifDebtCreatedBody: ["Tienes una deuda pendiente de ${amount} USD. Tus puntos se acreditarán conforme registres tus abonos.", "You have a pending debt of ${amount} USD. Your points will be credited as your payments are registered.", "Você tem uma dívida pendente de ${amount} USD. Seus pontos entram conforme os pagamentos forem registrados.", "У вас долг ${amount} USD. Баллы начислятся по мере регистрации оплат."],
+  notifDebtPaymentTitle: ["💳 Abono registrado", "💳 Payment registered", "💳 Pagamento registrado", "💵 Оплата зарегистрирована"],
+  notifDebtPaymentBody: ["Se registró un abono de ${amount} USD. Tu deuda pendiente es de ${remaining} USD.", "A payment of ${amount} USD was registered. Your pending debt is ${remaining} USD.", "Um pagamento de ${amount} USD foi registrado. Sua dívida pendente é de ${remaining} USD.", "Зарегистрирована оплата ${amount} USD. Ваш долг: ${remaining} USD."],
+  notifDebtPaidTitle: ["✅ ¡Deuda liquidada!", "✅ Debt paid off!", "✅ Dívida quitada!", "✅ Долг погашен!"],
+  notifDebtPaidBody: ["Tu deuda quedó pagada por completo. ¡Gracias!", "Your debt has been paid in full. Thank you!", "Sua dívida foi paga por completo. Obrigado!", "Ваш долг полностью погашен. Спасибо!"],
+  notifDebtCancelledTitle: ["✅ Deuda cancelada", "✅ Debt cancelled", "✅ Dívida cancelada", "✅ Долг отменён"],
+  notifDebtCancelledBody: ["El administrador canceló tu deuda pendiente. Ya no debes ese monto.", "The administrator cancelled your pending debt. You no longer owe that amount.", "O administrador cancelou sua dívida pendente. Você não deve mais esse valor.", "Администратор отменил ваш долг. Вы больше не должны эту сумму."],
+  tapSeeDebt: ["Toca para ver tu deuda 👉", "Tap to see your debt 👉", "Toque para ver sua dívida 👉", "Нажмите, чтобы посмотреть долг 👉"],
 
   homePublicIntro: ["Página solo para jugadores a los que el juego les vende en <strong>USD (dólares)</strong>: aquí consigues las cosas <strong>más baratas que en el juego</strong>.", "A page only for players whom the game charges in <strong>USD (dollars)</strong>: here you get things <strong>cheaper than in the game</strong>.", "Página só para jogadores a quem o jogo vende em <strong>USD (dólares)</strong>: aqui você consegue as coisas <strong>mais baratas que no jogo</strong>.", "Страница только для игроков, которым игра продаёт в <strong>USD (долларах)</strong>: здесь всё <strong>дешевле, чем в игре</strong>."],
   ceoLabel: ["CEO y administrador", "CEO and administrator", "CEO e administrador", "CEO и администратор"],
@@ -1580,6 +1643,28 @@ function localizedNotification(r) {
             : t("notifRoleChangedBody"),
     };
   }
+  if (r.kind === "debt_created")
+    return {
+      title: t("notifDebtCreatedTitle"),
+      body: t("notifDebtCreatedBody", {
+        amount: k(String(r.metadata?.remaining_amount ?? r.metadata?.amount ?? "0")),
+      }),
+    };
+  if (r.kind === "debt_payment")
+    return {
+      title: t("notifDebtPaymentTitle"),
+      body: t("notifDebtPaymentBody", {
+        amount: k(String(r.metadata?.amount ?? "0")),
+        remaining: k(String(r.metadata?.remaining_amount ?? "0")),
+      }),
+    };
+  if (r.kind === "debt_paid")
+    return { title: t("notifDebtPaidTitle"), body: t("notifDebtPaidBody") };
+  if (r.kind === "debt_cancelled")
+    return {
+      title: t("notifDebtCancelledTitle"),
+      body: t("notifDebtCancelledBody"),
+    };
   if (r.kind === "points_earned")
     return {
       title: t("notifPointsEarnedTitle"),
@@ -2106,9 +2191,17 @@ async function oe() {
       localeAdoptedFor = G.id;
       if (G.language !== LANG) setLanguage(G.language, { skipRender: !0 });
     }
-    (await Ut(), await gt());
-  } else ce = [];
-  if (G?.role === "admin") (await va(), await loadOfferCosts(), maybeAutoCleanup());
+    (await Ut(), await gt(), await loadMyDebt());
+  } else {
+    ce = [];
+    myDebt = null;
+  }
+  if (G?.role === "admin") {
+    await va();
+    await loadOfferCosts();
+    if (ee) await loadAdminDebts(ee);
+    maybeAutoCleanup();
+  }
   if (isReferrerProfile()) await loadReferralStats();
   else referralStats = null;
 }
@@ -2297,15 +2390,218 @@ function adminStatsCard() {
         <p><span>${t("statBonusesPaid")}</span><strong>${k(String(numOr0(pts.bonus_paid)))} pts</strong></p>
         <p><span>${t("statPointsRedeemed")}</span><strong>${k(String(numOr0(pts.points_redeemed)))} pts</strong></p>
         <p><span>${t("statPointsBalance")}</span><strong>${k(String(numOr0(pts.points_balance_total)))} pts</strong></p></div>
+      <div class="stat-card"><h3>${t("statDebtPending")}</h3>
+        <p><span>${t("statDebtPending")}</span><strong>${money(st.debts?.debt_pending_total)}</strong></p>
+        <p><span>${t("statDebtCount")}</span><strong>${numOr0(st.debts?.debt_pending_count)}</strong></p>
+        <p><span>${t("statDebtClients")}</span><strong>${numOr0(st.debts?.debt_clients_count)}</strong></p></div>
     </div>
     <h3 class="subhead">${t("statsLast30")}</h3>
     <div class="stats-bars">${days.map((d) => `<div class="stats-bar" title="${j(String(d.day))}: ${money(d.sales_amount)}"><div style="height:${Math.max(3, Math.round(numOr0(d.sales_amount) / maxDay * 100))}%"></div><span>${j(String(d.day).slice(8))}</span></div>`).join("")}</div>
     <h3 class="subhead">${t("statsUsersTitle")}</h3>
-    ${users.length ? `<div class="stats-table-wrap"><table class="stats-table"><thead><tr><th>${t("playerColon")}</th><th>${t("colPurchases")}</th><th>${t("colSpent")}</th><th>${t("colCost")}</th><th>${t("colPointsEarned")}</th><th>${t("colLastPurchase")}</th><th>${t("colBalance")}</th><th>${t("colReferrals")}</th></tr></thead><tbody>
-      ${users.map((u) => `<tr><td><strong>${j(u.username || t("noName"))}</strong><div class="muted small">ID ${j(u.player_id ?? "—")}${u.is_referrer ? " · 🤝" : ""}</div></td><td>${numOr0(u.purchases_count)}</td><td>${money(u.total_spent)}</td><td>${money(u.total_cost)}</td><td>${k(String(numOr0(u.points_earned)))} pts</td><td>${u.last_purchase_at ? Ue(u.last_purchase_at) : "—"}</td><td>${k(String(numOr0(u.points_balance)))} pts</td><td>${numOr0(u.referrals_count)}</td></tr>`).join("")}
+    ${users.length ? `<div class="stats-table-wrap"><table class="stats-table"><thead><tr><th>${t("playerColon")}</th><th>${t("colPurchases")}</th><th>${t("colSpent")}</th><th>${t("colCost")}</th><th>${t("colPointsEarned")}</th><th>${t("colLastPurchase")}</th><th>${t("colBalance")}</th><th>${t("colDebt")}</th><th>${t("colReferrals")}</th></tr></thead><tbody>
+      ${users.map((u) => `<tr><td><strong>${j(u.username || t("noName"))}</strong><div class="muted small">ID ${j(u.player_id ?? "—")}${u.is_referrer ? " · 🤝" : ""}</div></td><td>${numOr0(u.purchases_count)}</td><td>${money(u.total_spent)}</td><td>${money(u.total_cost)}</td><td>${k(String(numOr0(u.points_earned)))} pts</td><td>${u.last_purchase_at ? Ue(u.last_purchase_at) : "—"}</td><td>${k(String(numOr0(u.points_balance)))} pts</td><td>${money(u.debt_remaining)}</td><td>${numOr0(u.referrals_count)}</td></tr>`).join("")}
     </tbody></table></div>` : `<p class="muted">${t("noStatsUsers")}</p>`}
     <button class="secondary" data-action="refresh-stats">${t("refreshStats")}</button>
   </section>`;
+}
+
+async function loadMyDebt() {
+  if (!U || !G) {
+    myDebt = null;
+    return;
+  }
+  try {
+    myDebt = await re("my_debt", {});
+  } catch {
+    myDebt = null;
+  }
+}
+async function loadAdminDebts(profileId) {
+  if (G?.role !== "admin" || !profileId) return;
+  try {
+    adminDebts = (await re("admin_list_debts", { p_profile_id: profileId })) ?? [];
+    adminDebtsFor = profileId;
+    adminDebtsError = "";
+  } catch (e) {
+    adminDebts = [];
+    adminDebtsFor = profileId;
+    adminDebtsError = e instanceof Error ? e.message : "debts_failed";
+  }
+}
+function debtTotal(debts) {
+  return (debts ?? []).reduce((sum, d) => sum + numOr0(d.remaining_amount), 0);
+}
+function myDebtCard(onlyIfDebt = !1) {
+  let total = numOr0(myDebt?.total_remaining),
+    debts = myDebt?.debts ?? [];
+  if (onlyIfDebt && total <= 0) return "";
+  return `<section class="card debt-card">
+    <h2>${t("myDebtTitle", { amount: k(String(total)) })}</h2>
+    <p class="hint">${t("myDebtHint")}</p>
+    ${
+      debts.length
+        ? `<ul class="list">${debts
+            .map(
+              (d) => `<li class="row"><div class="row-main">
+                <strong>${t("debtRemaining", { amount: k(String(d.remaining_amount)) })}</strong>
+                <div class="muted small">${t("debtOriginal", { amount: k(String(d.original_amount)) })} · ${Ue(d.created_at)}${d.note ? ` · ${j(d.note)}` : ""}</div>
+              </div></li>`,
+            )
+            .join("")}</ul>`
+        : ""
+    }
+  </section>`;
+}
+function adminDebtsSection(player) {
+  if (!player || G?.role !== "admin") return "";
+  let debts = adminDebtsFor === player.id ? adminDebts : [],
+    total = debtTotal(debts);
+  return `<section class="card debts-admin-card">
+    <h2>${t("debtsTitle")}</h2>
+    <p><strong>${t("debtsTotal", { amount: k(String(total)) })}</strong></p>
+    ${adminDebtsError ? `<p class="notice">${t("debtsUnavailable")}</p>` : ""}
+    ${
+      debts.length
+        ? `<ul class="list">${debts
+            .map(
+              (d) => `<li class="row debt-row"><div class="row-main">
+                <strong>${t("debtRemaining", { amount: k(String(d.remaining_amount)) })}</strong>
+                <div class="muted small">${t("debtOriginal", { amount: k(String(d.original_amount)) })} · ${Ue(d.created_at)}${d.note ? ` · ${j(d.note)}` : ""}</div>
+                <div class="debt-actions">
+                  <button class="secondary" data-action="debt-pay" data-id="${d.id}" ${R ? "disabled" : ""}>${t("debtPayBtn")}</button>
+                  <button class="secondary" data-action="debt-edit" data-id="${d.id}" ${R ? "disabled" : ""}>${t("debtEditBtn")}</button>
+                  <button class="danger" data-action="debt-cancel" data-id="${d.id}" ${R ? "disabled" : ""}>${t("debtCancelBtn")}</button>
+                </div>
+              </div></li>`,
+            )
+            .join("")}</ul>`
+        : adminDebtsError
+          ? ""
+          : `<p class="muted">${t("noDebts")}</p>`
+    }
+    <form id="manual-debt-form">
+      <h3 class="subhead">${t("debtManualTitle")}</h3>
+      <label>${t("debtManualAmount")}
+        <input name="amount" inputmode="decimal" required placeholder="${t("examplePrefix")} 25" autocomplete="off" />
+      </label>
+      <label>${t("yourCost")}
+        <input name="cost" inputmode="decimal" placeholder="${t("examplePrefix")} 15" autocomplete="off" />
+      </label>
+      <label>${t("noteOptional")}
+        <input name="note" maxlength="500" placeholder="${t("notePlaceholder")}" />
+      </label>
+      <button class="secondary" type="submit" ${R ? "disabled" : ""}>${t("debtManualBtn")}</button>
+    </form>
+  </section>`;
+}
+function debtActionModal() {
+  if (!debtAction || G?.role !== "admin") return "";
+  let d = adminDebts.find((x) => x.id === debtAction.id);
+  if (!d) return "";
+  let isPay = debtAction.type === "pay",
+    amount = debtAction.amount ?? "",
+    valid = isPay
+      ? tt(String(amount).replace(",", ".")) &&
+        Number(String(amount).replace(",", ".")) <= numOr0(d.remaining_amount)
+      : /^\d+(\.\d{1,2})?$/.test(String(amount).replace(",", "."));
+  let reduction = isPay
+      ? Number(String(amount).replace(",", ".")) || 0
+      : Math.max(0, numOr0(d.remaining_amount) - (Number(String(amount).replace(",", ".")) || 0)),
+    points = reduction > 0 ? fa(String(reduction)) : "0";
+  return `<div class="modal-backdrop" data-action="close-debt-action">
+    <section class="card modal-card debt-modal" role="dialog" aria-modal="true" aria-label="${t(isPay ? "debtPayTitle" : "debtAdjustTitle")}">
+      <div class="payment-modal-head">
+        <h2>${t(isPay ? "debtPayTitle" : "debtAdjustTitle")}</h2>
+        <button class="payment-close-x" data-action="close-debt-action" aria-label="${t("close")}">✕</button>
+      </div>
+      <p><strong>${t("debtRemaining", { amount: k(String(d.remaining_amount)) })}</strong></p>
+      <form id="debt-action-form">
+        <label>${t(isPay ? "debtPayAmount" : "debtNewRemaining")}
+          <input name="amount" id="debt-action-amount" inputmode="decimal" required
+            value="${j(amount)}" placeholder="${t("examplePrefix")} ${isPay ? "10" : "0"}" autocomplete="off" />
+        </label>
+        <label>${t("noteOptional")}
+          <input name="note" maxlength="500" value="${j(debtAction.note ?? "")}" placeholder="${t("notePlaceholder")}" />
+        </label>
+        ${
+          reduction > 0
+            ? `<p class="notice">${t("debtAskPoints", { points: k(points), amount: k(String(reduction)) })}</p>
+               <button class="primary" type="submit" name="register_points" value="yes" ${R || !valid ? "disabled" : ""}>${t("debtPointsYes")}</button>
+               <button class="secondary" type="submit" name="register_points" value="no" ${R || !valid ? "disabled" : ""}>${t("debtPointsNo")}</button>`
+            : `<button class="primary" type="submit" name="register_points" value="no" ${R || !valid ? "disabled" : ""}>${t(isPay ? "debtPayBtn" : "debtSaveAdjust")}</button>`
+        }
+        <button class="secondary" type="button" data-action="close-debt-action">${t("cancel")}</button>
+      </form>
+    </section>
+  </div>`;
+}
+async function submitDebtAction(form, registerPoints) {
+  if (!debtAction || G?.role !== "admin") return;
+  let data = new FormData(form),
+    amount = String(data.get("amount") ?? "").trim().replace(",", "."),
+    note = String(data.get("note") ?? "").trim(),
+    isPay = debtAction.type === "pay",
+    debt = adminDebts.find((d) => d.id === debtAction.id);
+  if (
+    !debt ||
+    (isPay
+      ? !tt(amount) || Number(amount) > numOr0(debt.remaining_amount)
+      : !/^\d+(\.\d{1,2})?$/.test(amount))
+  ) {
+    b(t(isPay ? "debtInvalidAmount" : "debtInvalidRemaining"), !0);
+    return;
+  }
+  try {
+    ne(!0);
+    let result = isPay
+      ? await re("admin_pay_debt", {
+          p_debt_id: debtAction.id,
+          p_amount: amount,
+          p_register_points: registerPoints,
+          p_note: note || null,
+        })
+      : await re("admin_adjust_debt", {
+          p_debt_id: debtAction.id,
+          p_new_remaining: amount,
+          p_register_points: registerPoints,
+          p_note: note || null,
+        });
+    debtAction = null;
+    await oe();
+    let remaining = result?.debt?.remaining_amount ?? 0,
+      pointsText = numOr0(result?.points_earned) > 0
+        ? t("debtPayDonePoints", { points: k(String(result.points_earned)) })
+        : "";
+    b(
+      t(isPay ? "debtPayDone" : "debtAdjustDone", {
+        remaining: k(String(remaining)),
+        pointsText,
+      }),
+    );
+    Ge("cash");
+  } catch (e) {
+    b(e instanceof Error ? e.message : t("debtActionFailed"), !0);
+  } finally {
+    R = !1;
+    T();
+  }
+}
+async function cancelDebt(id) {
+  let debt = adminDebts.find((d) => d.id === id);
+  if (!debt || G?.role !== "admin") return;
+  if (!window.confirm(t("debtCancelConfirm", { amount: k(String(debt.remaining_amount)) })))
+    return;
+  try {
+    ne(!0);
+    await re("admin_cancel_debt", { p_debt_id: id });
+    await oe();
+    b(t("debtCancelDone"));
+  } catch (e) {
+    b(e instanceof Error ? e.message : t("debtActionFailed"), !0);
+  } finally {
+    R = !1;
+    T();
+  }
 }
 function homeCard() {
   let a = G?.role === "admin",
@@ -2320,6 +2616,7 @@ function homeCard() {
     <p class="home-intro">${t("homeIntro")}</p>
     <p class="home-intro">${t("homePoints")}</p>
     ${registeredUsersBadge()}
+    ${myDebtCard(!0)}
     <div class="home-actions">
       <button class="primary" data-action="nav" data-tab="ofertas">${t("seeOffersBtn")}</button>
       ${a ? `<button class="secondary" data-action="nav" data-tab="admin">${t("goAdminPanel")}</button>` : ""}
@@ -3010,13 +3307,13 @@ async function cleanupNow() {
     ((R = !1), T());
   }
 }
-var Wt = "madout2-music-on-v1",
+var Wt = "madout2-christmas-music-v1",
   Xt = "madout2-sfx-on-v1",
   le = (() => {
     try {
-      return localStorage.getItem(Wt) === "1";
+      return localStorage.getItem(Wt) !== "0";
     } catch {
-      return !1;
+      return !0;
     }
   })(),
   Ee = (() => {
@@ -3146,59 +3443,51 @@ function bt(e, a, n, r, s = 0.22) {
     t.start(n),
     t.stop(n + 0.6));
 }
-var Ya = [55, 55, 43.65, 41.2],
-  Ha = new Set([0, 7, 10, 16, 22, 26, 32, 39, 42, 48, 54, 58]),
-  Pa = new Set([8, 24, 40, 56]),
-  Oa = {
-    0: 1,
-    7: 1,
-    10: 1.5,
-    16: 1,
-    22: 1,
-    26: 0.891,
-    32: 1,
-    39: 1,
-    42: 1.189,
-    48: 1,
-    54: 1,
-    58: 1.335,
-  },
-  xa = {
-    0: 440,
-    6: 523.25,
-    12: 659.25,
-    14: 587.33,
-    22: 523.25,
-    32: 440,
-    38: 392,
-    44: 349.23,
-    52: 329.63,
-    58: 415.3,
-    62: 440,
-  };
-function Ga(e, a) {
-  if (!S || !te) return;
-  let n = Math.floor(e / 16);
-  if (Ha.has(e)) ba(S, te, a);
-  if (Pa.has(e)) Qa(S, te, a);
-  let r = Oa[e];
-  if (r) ya(S, te, a, Ya[n] * r, ze * 5.5);
-  if (e % 2 === 0)
-    Mt(S, te, a, e === 30 || e === 62, e % 4 === 0 ? 0.22 : 0.14);
-  if (e >= 60 && e % 1 === 0) Mt(S, te, a + ze / 2, !1, 0.1);
-  let s = xa[e];
-  if (s) (bt(S, te, a, s), bt(S, te, a + ze * 3, s, 0.07));
+// Jingle Bells (dominio público), generado con WebAudio en bucle suave.
+var CHRISTMAS_NOTES = [
+    [659.25, 1], [659.25, 1], [659.25, 2],
+    [659.25, 1], [659.25, 1], [659.25, 2],
+    [659.25, 1], [783.99, 1], [523.25, 1.5], [587.33, 0.5], [659.25, 4],
+    [698.46, 1], [698.46, 1], [698.46, 1.5], [698.46, 0.5],
+    [698.46, 1], [659.25, 1], [659.25, 1], [659.25, 0.5], [659.25, 0.5],
+    [659.25, 1], [587.33, 1], [587.33, 1], [659.25, 1], [587.33, 2], [783.99, 2],
+    [659.25, 1], [659.25, 1], [659.25, 2],
+    [659.25, 1], [659.25, 1], [659.25, 2],
+    [659.25, 1], [783.99, 1], [523.25, 1.5], [587.33, 0.5], [659.25, 4],
+    [698.46, 1], [698.46, 1], [698.46, 1.5], [698.46, 0.5],
+    [698.46, 1], [659.25, 1], [659.25, 1], [659.25, 0.5], [659.25, 0.5],
+    [783.99, 1], [783.99, 1], [698.46, 1], [587.33, 1], [523.25, 4],
+    [0, 2],
+  ],
+  CHRISTMAS_BEAT = 0.24;
+function christmasBell(freq, at, beats) {
+  if (!S || !te || !freq) return;
+  let dur = Math.max(0.18, beats * CHRISTMAS_BEAT * 0.92);
+  for (let [mult, gain] of [[1, 0.34], [2, 0.13], [3, 0.05]]) {
+    let osc = S.createOscillator();
+    osc.type = "sine";
+    osc.frequency.value = freq * mult;
+    osc.connect(ye(S, te, at, gain, dur));
+    osc.start(at);
+    osc.stop(at + dur + 0.05);
+  }
+  // Bajo suave de acompañamiento en tiempos fuertes.
+  if (ke % 4 === 0) ya(S, te, at, freq / 4, CHRISTMAS_BEAT * 3.5);
 }
 function st() {
   let e = Zt();
-  if (!e || Oe !== null) return;
+  if (!e || Oe !== null || !le) return;
   ((ke = 0),
     (Fe = e.currentTime + 0.06),
     (Oe = window.setInterval(() => {
-      if (!S) return;
-      while (Fe < S.currentTime + 0.14)
-        (Ga(ke, Fe), (Fe += ze), (ke = (ke + 1) % Ma));
-    }, 27)));
+      if (!S || !le) return;
+      while (Fe < S.currentTime + 0.35) {
+        let [freq, beats] = CHRISTMAS_NOTES[ke];
+        christmasBell(freq, Fe, beats);
+        Fe += beats * CHRISTMAS_BEAT;
+        ke = (ke + 1) % CHRISTMAS_NOTES.length;
+      }
+    }, 80)));
 }
 function Vt() {
   if (Oe !== null) (window.clearInterval(Oe), (Oe = null));
@@ -3277,7 +3566,7 @@ function _t() {
   <div class="audio-controls" role="group" aria-label="${t("audioGroup")}">
     <button type="button" id="music-toggle" class="audio-btn ${le ? "on" : ""}"
             aria-pressed="${le}" title="${t("musicTitle")}">
-      \uD83C\uDFB5 ${t("music")} ${le ? "▶️" : "⏸️"}
+      🎄 ${t("music")} ${le ? "▶️" : "⏸️"}
     </button>
     <button type="button" id="sfx-toggle" class="audio-btn ${Ee ? "on" : ""}"
             aria-pressed="${Ee}" title="${t("effectsTitle")}">
@@ -3290,7 +3579,7 @@ function $t() {
   if (e)
     ((e.className = `audio-btn ${le ? "on" : ""}`),
       e.setAttribute("aria-pressed", String(le)),
-      (e.innerHTML = `\uD83C\uDFB5 ${t("music")} ${le ? "▶️" : "⏸️"}`));
+      (e.innerHTML = `🎄 ${t("music")} ${le ? "▶️" : "⏸️"}`));
   let a = document.getElementById("sfx-toggle");
   if (a)
     ((a.className = `audio-btn ${Ee ? "on" : ""}`),
@@ -3306,13 +3595,20 @@ function ea() {
     document
       .getElementById("sfx-toggle")
       ?.addEventListener("click", () => La(!Ee)),
-    le && Oe === null)
+    le)
   ) {
-    let e = () => {
-      if (le) st();
-    };
-    (window.addEventListener("pointerdown", e, { once: !0 }),
-      window.addEventListener("keydown", e, { once: !0 }));
+    // Intenta sonar sola; si el navegador lo bloquea, arranca al primer
+    // toque/clic/tecla en cualquier parte, sin buscar el botón.
+    st();
+    if (!window.__madout2MusicGestureBound) {
+      window.__madout2MusicGestureBound = !0;
+      let e = () => {
+        if (le) st();
+      };
+      window.addEventListener("pointerdown", e);
+      window.addEventListener("keydown", e);
+      window.addEventListener("touchstart", e, { passive: !0 });
+    }
   }
   if (window.__madout2VisBound) return;
   ((window.__madout2VisBound = !0),
@@ -3615,6 +3911,8 @@ function Ua() {
                     ? "🛡️"
                     : r === "role_changed"
                       ? "👤"
+                      : r.startsWith("debt_")
+                        ? "💳"
                       : "\uD83C\uDF81",
     a = (r) =>
       r === "offer"
@@ -3625,6 +3923,8 @@ function Ua() {
             ? t("tapSeeAdmin")
             : r === "role_changed"
               ? t("tapSeePoints")
+              : r.startsWith("debt_")
+                ? t("tapSeeDebt")
               : t("tapSeeMovement"),
     n = Ne();
   return `
@@ -3770,6 +4070,7 @@ function qa(e) {
       <p class="notice">${t("pointsOnlyHere")}</p>
       <p class="hint">${t("balanceHint")}</p>
     </section>
+    ${myDebtCard()}
     ${referralProgramCard()}`;
   let r = Ne();
   return `
@@ -3779,6 +4080,7 @@ function qa(e) {
   ${ae ? Wa() : ""}
   ${referralProgramModal()}
   ${paymentDetailsModal()}
+  ${debtActionModal()}
   ${Je()}
   ${Ka(a, e)}
   <nav class="bottom-nav ${isReferrerProfile() ? "has-referrals" : ""}">
@@ -3902,11 +4204,17 @@ function Ja() {
         <input name="cost" inputmode="decimal" placeholder="${t("examplePrefix")} 6.50" autocomplete="off" />
       </label>
       <p class="hint">${t("saleCostHint")}</p>
+      <label>${t("salePaymentStatus")}
+        <select name="payment_status" id="sale-payment-status">
+          <option value="paid">${t("salePaid")}</option>
+          <option value="pending">${t("salePending")}</option>
+        </select>
+      </label>
       <p class="hint" id="sale-preview">${t("salePreviewDefault")}</p>
       <label>${t("noteOptional")}
         <input name="note" maxlength="500" placeholder="${t("notePlaceholder")}" />
       </label>
-      <button class="primary" type="submit" ${R ? "disabled" : ""}>${t("registerSaleBtn")}</button>
+      <button class="primary" id="sale-submit-btn" type="submit" ${R ? "disabled" : ""}>${t("registerSaleBtn")}</button>
     </form>
     <form id="redeem-form" class="redeem-box">
       <h3 class="subhead">${t("redeemPoints")}</h3>
@@ -3932,6 +4240,8 @@ function Ja() {
         : `<p class="muted">${t("tapPlayerHint")}</p>`
     }
   </section>
+
+  ${e ? adminDebtsSection(e) : ""}
 
   ${adminBonusesSection(e)}
 
@@ -4087,7 +4397,7 @@ function T() {
     history.replaceState(null, "", location.pathname + location.search);
   }
   if (!document.body.querySelector(":scope > .snow-overlay"))
-    document.body.insertAdjacentHTML("beforeend", snowOverlay());
+    document.body.insertAdjacentHTML?.("beforeend", snowOverlay());
   ((de.innerHTML = U && G ? qa(we) : Ta(lt, ta)), Dn(), ea());
   // La barra inferior y el menú viven fuera de #root, pegados al body,
   // para que queden fijos en pantalla aunque la página sea muy larga.
@@ -4626,6 +4936,14 @@ async function Bn(e) {
     } catch {}
   }
   let n = Ht(a);
+  if (a.kind.startsWith("debt_")) {
+    try {
+      await oe();
+    } catch {}
+    we = "puntos";
+    T();
+    return;
+  }
   if (
     a.kind === "referral_promoted" ||
     a.kind === "referral_signup" ||
@@ -4675,15 +4993,30 @@ function pn() {
     try {
       let a = Ne(),
         known = new Set(ce.map((n) => n.id));
+      let oldDebtTotal = numOr0(myDebt?.total_remaining);
       await gt();
+      await loadMyDebt();
       Xe();
+      if (
+        numOr0(myDebt?.total_remaining) !== oldDebtTotal &&
+        ["inicio", "puntos"].includes(we)
+      )
+        T();
       if (Ne() > a && we !== "notificaciones") Ge("confirm");
       // Si el admin cambió mi rol, refresca perfil/herramientas en vivo.
       if (
         ce.some(
           (n) =>
             !known.has(n.id) &&
-            ["referral_promoted", "admin_promoted", "role_changed"].includes(
+            [
+              "referral_promoted",
+              "admin_promoted",
+              "role_changed",
+              "debt_created",
+              "debt_payment",
+              "debt_paid",
+              "debt_cancelled",
+            ].includes(
               n.kind,
             ),
         )
@@ -4845,6 +5178,34 @@ function Dn() {
           await copyText(paymentDetailsText());
           return;
         }
+        if (C === "debt-pay" && M.dataset.id) {
+          debtAction = { type: "pay", id: M.dataset.id, amount: "", note: "" };
+          T();
+          document.getElementById("debt-action-amount")?.focus();
+          return;
+        }
+        if (C === "debt-edit" && M.dataset.id) {
+          let debt = adminDebts.find((d) => d.id === M.dataset.id);
+          debtAction = {
+            type: "adjust",
+            id: M.dataset.id,
+            amount: debt ? k(String(debt.remaining_amount)) : "",
+            note: "",
+          };
+          T();
+          document.getElementById("debt-action-amount")?.focus();
+          return;
+        }
+        if (C === "close-debt-action") {
+          if (M.classList?.contains("modal-backdrop") && P.target !== M) return;
+          debtAction = null;
+          T();
+          return;
+        }
+        if (C === "debt-cancel" && M.dataset.id) {
+          await cancelDebt(M.dataset.id);
+          return;
+        }
         if (C === "cleanup-now") {
           await cleanupNow();
           return;
@@ -4863,6 +5224,11 @@ function Dn() {
             adminBonusesFor !== ee
           )
             loadAdminBonuses(ee);
+          if (adminDebtsFor !== ee) {
+            loadAdminDebts(ee).then(() => {
+              if (we === "admin") T();
+            });
+          }
           T();
         }
         if (C === "close-wa-banner") ((jt = !0), T());
@@ -5033,7 +5399,8 @@ function Dn() {
   let N = document.getElementById("sale-form"),
     W = N?.querySelector('input[name="amount"]'),
     saleCostInput = N?.querySelector('input[name="cost"]'),
-    saleOfferSelect = N?.querySelector('select[name="offer_id"]');
+    saleOfferSelect = N?.querySelector('select[name="offer_id"]'),
+    saleStatusSelect = N?.querySelector('select[name="payment_status"]');
   let updateSalePreview = () => {
     let M = document.getElementById("sale-preview");
     if (!M || !W) return;
@@ -5041,6 +5408,10 @@ function Dn() {
       C = tt(P) ? fa(P) : null,
       cost = saleCostInput?.value.trim().replace(",", ".") ?? "";
     if (!C) { M.textContent = t("salePreviewDefault"); return; }
+    if (saleStatusSelect?.value === "pending") {
+      M.textContent = t("salePendingPreview", { amount: k(P) });
+      return;
+    }
     if (cost && (tt(cost) || cost === "0")) {
       let profit = Math.round((Number(P) - Number(cost) - Number(C)) * 100) / 100;
       M.textContent = t("salePreviewProfit", { amount: k(P), points: C, profit: k(String(profit)) });
@@ -5048,6 +5419,14 @@ function Dn() {
   };
   (W?.addEventListener("input", updateSalePreview),
     saleCostInput?.addEventListener("input", updateSalePreview),
+    saleStatusSelect?.addEventListener("change", () => {
+      let btn = document.getElementById("sale-submit-btn");
+      if (btn)
+        btn.textContent = t(
+          saleStatusSelect.value === "pending" ? "registerDebtBtn" : "registerSaleBtn",
+        );
+      updateSalePreview();
+    }),
     saleOfferSelect?.addEventListener("change", () => {
       let offer = ve.find((o) => o.id === saleOfferSelect.value);
       if (offer && W) {
@@ -5072,8 +5451,28 @@ function Dn() {
         b(t("writeValidCost"), !0);
         return;
       }
+      let paymentStatus = String(P.get("payment_status") ?? "paid");
       try {
         ne(!0);
+        if (paymentStatus === "pending") {
+          let player = Ae.find((x) => x.id === ee);
+          await re("admin_create_debt", {
+            p_profile_id: ee,
+            p_amount: C,
+            p_cost: saleCost ? saleCost : null,
+            p_offer_id: saleOfferId,
+            p_note: String(P.get("note") ?? "").trim() || null,
+            p_source: "sale",
+          });
+          await oe();
+          b(
+            t("debtCreatedToast", {
+              amount: k(C),
+              name: player?.username || t("noName"),
+            }),
+          );
+          return;
+        }
         let O = await re("register_sale", {
           p_player_profile_id: ee,
           p_amount_usd: C,
@@ -5100,13 +5499,65 @@ function Dn() {
           ));
       } catch (O) {
         b(
-          O instanceof Error ? O.message : t("saleRegisterFailed"),
+          O instanceof Error
+            ? O.message
+            : t(paymentStatus === "pending" ? "debtCreateFailed" : "saleRegisterFailed"),
           !0,
         );
       } finally {
         ((R = !1), T());
       }
     }));
+  let manualDebtForm = document.getElementById("manual-debt-form");
+  manualDebtForm?.addEventListener("submit", async (M) => {
+    M.preventDefault();
+    if (!ee || G?.role !== "admin") return;
+    let data = new FormData(manualDebtForm),
+      amount = String(data.get("amount") ?? "").trim().replace(",", "."),
+      cost = String(data.get("cost") ?? "").trim().replace(",", ".");
+    if (!tt(amount)) {
+      b(t("debtInvalidAmount"), !0);
+      return;
+    }
+    if (cost && !tt(cost) && cost !== "0") {
+      b(t("writeValidCost"), !0);
+      return;
+    }
+    try {
+      ne(!0);
+      await re("admin_add_manual_debt", {
+        p_profile_id: ee,
+        p_amount: amount,
+        p_cost: cost ? cost : null,
+        p_note: String(data.get("note") ?? "").trim() || null,
+      });
+      await oe();
+      b(t("debtManualDone", { amount: k(amount) }));
+    } catch (e) {
+      b(e instanceof Error ? e.message : t("debtActionFailed"), !0);
+    } finally {
+      R = !1;
+      T();
+    }
+  });
+  let debtActionForm = document.getElementById("debt-action-form"),
+    debtActionAmount = document.getElementById("debt-action-amount");
+  debtActionAmount?.addEventListener("input", () => {
+    if (!debtAction) return;
+    debtAction.amount = debtActionAmount.value;
+    let noteInput = debtActionForm?.querySelector('input[name="note"]');
+    debtAction.note = noteInput?.value ?? debtAction.note ?? "";
+    T();
+    let next = document.getElementById("debt-action-amount");
+    next?.focus();
+    try {
+      next?.setSelectionRange(next.value.length, next.value.length);
+    } catch {}
+  });
+  debtActionForm?.addEventListener("submit", (M) => {
+    M.preventDefault();
+    submitDebtAction(debtActionForm, M.submitter?.value === "yes");
+  });
   let Z = document.getElementById("redeem-form"),
     K = Z?.querySelector('input[name="points"]');
   (K?.addEventListener("input", () => {
