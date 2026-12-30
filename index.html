@@ -509,6 +509,32 @@ video.offer-media { object-fit: contain; }
 }
 .offer-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; margin-top: 12px; }
 .offer-actions button { margin: 0; padding: 11px 4px; font-size: 14px; }
+.variant-list-title { margin: 12px 0 8px; font-weight: 700; color: #fff; }
+.offer-variants { display: grid; gap: 10px; }
+.variant-card {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px; border-radius: 14px;
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  background: rgba(0, 0, 0, 0.35);
+}
+.variant-media { width: 74px; height: 74px; object-fit: cover; border-radius: 10px; flex: 0 0 auto; }
+.variant-info { display: flex; flex-direction: column; gap: 2px; flex: 1 1 130px; min-width: 0; color: #fff; }
+.variant-info strong { overflow-wrap: anywhere; }
+.variant-price { color: var(--cyan, #22d3ee); font-weight: 700; }
+.variant-order-button { flex: 0 1 auto; padding: 10px 14px; font-size: 14px; white-space: nowrap; }
+.variants-box { border: 1px solid rgba(255,255,255,0.22); border-radius: 14px; padding: 12px; margin: 14px 0; min-width: 0; }
+.variants-box legend { padding: 0 6px; font-weight: 700; color: #fff; }
+.variant-rows { display: grid; gap: 12px; margin-bottom: 10px; }
+.variant-row {
+  display: grid; gap: 8px; padding: 10px; border-radius: 12px;
+  border: 1px dashed rgba(34, 211, 238, 0.4); background: rgba(0,0,0,0.25);
+}
+.variant-thumb { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; }
+.variant-remove { justify-self: start; margin: 0; }
+@media (max-width: 420px) {
+  .variant-card { align-items: stretch; }
+  .variant-order-button { flex: 1 1 100%; text-align: center; }
+}
 
 textarea {
   display: block; width: 100%; margin-top: 7px; padding: 14px;
@@ -867,6 +893,7 @@ input[type="file"] { padding: 11px 14px; font-size: 15px; }
   paymentDetailsLoaded = !1,
   cleanupAttempted = !1,
   offerCosts = {},
+  offerVariantDraft = null,
   adminStats = null,
   adminStatsError = "",
   adminStatsLoaded = !1,
@@ -1131,6 +1158,22 @@ var I18N = {
   yourCost: ["Tu costo en USD (solo tú lo ves)", "Your cost in USD (only you see it)", "Seu custo em USD (só você vê)", "Ваша себестоимость в USD (видите только вы)"],
   yourCostHint: ["Privado: los jugadores nunca ven tu costo. Se usa para calcular tu ganancia.", "Private: players never see your cost. It is used to calculate your profit.", "Privado: os jogadores nunca veem seu custo. É usado para calcular seu lucro.", "Приватно: игроки никогда не видят себестоимость. Она нужна для расчёта прибыли."],
   saleOffer: ["Oferta vendida (opcional)", "Offer sold (optional)", "Oferta vendida (opcional)", "Проданное предложение (необязательно)"],
+  variantsTitle: ["Variantes / paquetes", "Variants / packages", "Variantes / pacotes", "Варианты / пакеты"],
+  variantsHint: ["Agrega paquetes de esta misma oferta, cada uno con su cantidad, su precio y su foto. Sin límite de paquetes.", "Add packages of this same offer, each with its own amount, price and photo. No limit on packages.", "Adicione pacotes desta mesma oferta, cada um com sua quantidade, seu preço e sua foto. Sem limite de pacotes.", "Добавляйте пакеты этого же предложения, каждый со своим количеством, ценой и фото. Без ограничения количества."],
+  variantLabel: ["Cantidad / etiqueta", "Amount / label", "Quantidade / etiqueta", "Количество / подпись"],
+  variantLabelPlaceholder: ["Ej. 1,000 monedas", "E.g. 1,000 coins", "Ex.: 1.000 moedas", "Напр.: 1 000 монет"],
+  variantPrice: ["Precio USD de la variante", "Variant price USD", "Preço USD da variante", "Цена варианта USD"],
+  variantCost: ["Tu costo USD de la variante (opcional)", "Your variant cost USD (optional)", "Seu custo USD da variante (opcional)", "Ваша себестоимость варианта USD (необязательно)"],
+  variantPhoto: ["Foto de esta variante", "Photo for this variant", "Foto desta variante", "Фото этого варианта"],
+  addVariant: ["+ Agregar otra variante", "+ Add another variant", "+ Adicionar outra variante", "+ Добавить ещё вариант"],
+  removeVariant: ["Quitar variante", "Remove variant", "Remover variante", "Убрать вариант"],
+  variantLabelRequired: ["Escribe la cantidad/etiqueta de cada variante.", "Write the amount/label of each variant.", "Escreva a quantidade/etiqueta de cada variante.", "Укажите количество/подпись каждого варианта."],
+  variantPriceRequired: ["Escribe un precio válido en cada variante.", "Write a valid price in each variant.", "Escreva um preço válido em cada variante.", "Укажите верную цену в каждом варианте."],
+  variantCostInvalid: ["El costo de una variante no es válido.", "One variant cost is not valid.", "O custo de uma variante não é válido.", "Себестоимость одного варианта неверна."],
+  variantsNotAvailable: ["La base de datos aún no tiene variantes; la oferta se guardó sin paquetes.", "The database has no variants yet; the offer was saved without packages.", "O banco de dados ainda não tem variantes; a oferta foi salva sem pacotes.", "В базе данных пока нет вариантов; предложение сохранено без пакетов."],
+  fromPrice: ["desde", "from", "a partir de", "от"],
+  packagesAvailable: ["Paquetes disponibles:", "Available packages:", "Pacotes disponíveis:", "Доступные пакеты:"],
+  waRequestVariant: ["Hola botitasof, quiero solicitar esta oferta de MadOut2: {title} — {label} (${price} USD).{who} ¿Me haces la recarga, por favor?", "Hi botitasof, I want to request this MadOut2 offer: {title} — {label} (${price} USD).{who} Could you top me up, please?", "Olá botitasof, quero solicitar esta oferta do MadOut2: {title} — {label} (${price} USD).{who} Você faz a recarga para mim, por favor?", "Привет, botitasof, хочу заказать это предложение MadOut2: {title} — {label} (${price} USD).{who} Пополните, пожалуйста."],
   saleOfferNone: ["Sin oferta / monto manual", "No offer / manual amount", "Sem oferta / valor manual", "Без предложения / сумма вручную"],
   saleCostHint: ["Se llena solo si eliges una oferta con costo guardado; puedes cambiarlo en esta venta.", "It fills in if you pick an offer with a saved cost; you can change it for this sale.", "Preenche sozinho se escolher uma oferta com custo salvo; você pode mudar nesta venda.", "Заполнится само, если выберете предложение с сохранённой себестоимостью; можно изменить для этой продажи."],
   salePreviewProfit: ["💰 Venta ${amount} USD → {points} puntos (5%). Ganancia estimada: ${profit} USD (venta − costo − puntos).", "💰 Sale ${amount} USD → {points} points (5%). Estimated profit: ${profit} USD (sale − cost − points).", "💰 Venda ${amount} USD → {points} pontos (5%). Lucro estimado: ${profit} USD (venda − custo − pontos).", "💰 Продажа ${amount} USD → {points} баллов (5%). Оценка прибыли: ${profit} USD (продажа − себестоимость − баллы)."],
@@ -2095,7 +2138,98 @@ function sortedOffers(list) {
     );
   });
 }
+function offerVariants(e) {
+  let v = e?.variants;
+  if (typeof v === "string") {
+    try {
+      v = JSON.parse(v);
+    } catch {
+      v = [];
+    }
+  }
+  if (!Array.isArray(v)) return [];
+  return v.filter(
+    (x) => x && typeof x === "object" && String(x.label ?? "").trim() !== "",
+  );
+}
+function variantPriceOf(v) {
+  let p = v?.price_usd ?? v?.price ?? "";
+  return typeof p === "number" ? String(p) : String(p ?? "");
+}
+function variantMinPrice(e) {
+  let vs = offerVariants(e),
+    prices = vs
+      .map((v) => Number(variantPriceOf(v)))
+      .filter((n) => Number.isFinite(n) && n > 0);
+  return prices.length ? String(Math.min(...prices)) : null;
+}
+function blankVariant() {
+  return {
+    id: "",
+    label: "",
+    price_usd: "",
+    cost_usd: "",
+    media_type: "none",
+    media_url: null,
+    media_path: null,
+  };
+}
+function syncVariantDraftFromDom() {
+  let form = document.getElementById("offer-form");
+  if (!form || typeof form.querySelectorAll !== "function") return;
+  let rows = [...form.querySelectorAll(".variant-row")];
+  if (!rows.length && offerVariantDraft == null) return;
+  offerVariantDraft = rows.map((row) => {
+    let q = (sel) => row.querySelector(sel);
+    return {
+      id: q('input[name="variant_id"]')?.value ?? "",
+      label: q('input[name="variant_label"]')?.value ?? "",
+      price_usd: q('input[name="variant_price"]')?.value ?? "",
+      cost_usd: q('input[name="variant_cost"]')?.value ?? "",
+      media_type: q('input[name="variant_media_type"]')?.value ?? "none",
+      media_url: q('input[name="variant_media_url"]')?.value || null,
+      media_path: q('input[name="variant_media_path"]')?.value || null,
+    };
+  });
+}
+function variantRowHtml(v, idx) {
+  v = { ...blankVariant(), ...(v ?? {}) };
+  return `
+      <div class="variant-row" data-variant-index="${idx}">
+        <input type="hidden" name="variant_id" value="${j(v.id ?? "")}" />
+        <input type="hidden" name="variant_media_type" value="${j(v.media_type ?? "none")}" />
+        <input type="hidden" name="variant_media_url" value="${j(v.media_url ?? "")}" />
+        <input type="hidden" name="variant_media_path" value="${j(v.media_path ?? "")}" />
+        ${v.media_url ? `<img class="variant-thumb" src="${j(v.media_url)}" alt="${j(v.label ?? "")}" loading="lazy" />` : ""}
+        <label>${t("variantLabel")}
+          <input name="variant_label" maxlength="80" value="${j(v.label ?? "")}"
+                 placeholder="${t("variantLabelPlaceholder")}" />
+        </label>
+        <label>${t("variantPrice")}
+          <input name="variant_price" inputmode="decimal" value="${j(variantPriceOf(v))}"
+                 placeholder="${t("examplePrefix")} 9.99" autocomplete="off" />
+        </label>
+        <label>${t("variantCost")}
+          <input name="variant_cost" inputmode="decimal" value="${j(v.cost_usd ?? "")}"
+                 placeholder="${t("examplePrefix")} 6.50" autocomplete="off" />
+        </label>
+        <label>${t("variantPhoto")}
+          <input name="variant_media" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" />
+        </label>
+        <button class="danger variant-remove" type="button" data-action="remove-variant" data-index="${idx}">${t("removeVariant")}</button>
+      </div>`;
+}
 async function Ut() {
+  try {
+    ve = sortedOffers(
+      await ge(
+        "/rest/v1/offers?select=id,title,description,price_usd:price_usd::text,media_type,media_url,media_path,active,created_at,sort_order,variants&order=sort_order.asc,created_at.desc&limit=200",
+      ),
+    );
+    return;
+  } catch (e) {
+    if (!(e instanceof Qe) || e.status !== 400) throw e;
+  }
   try {
     ve = sortedOffers(
       await ge(
@@ -3770,7 +3904,7 @@ function Ra() {
   );
   return `https://wa.me/${e}?text=${a}`;
 }
-function ka(e) {
+function ka(e, variant = null) {
   let a = Gt.replace(/\D/g, "");
   if (!a) return null;
   let n = G
@@ -3780,7 +3914,14 @@ function ka(e) {
         })
       : "",
     r = encodeURIComponent(
-      t("waRequestOffer", { title: e.title, price: k(e.price_usd), who: n }),
+      variant
+        ? t("waRequestVariant", {
+            title: e.title,
+            label: variant.label,
+            price: k(variantPriceOf(variant)),
+            who: n,
+          })
+        : t("waRequestOffer", { title: e.title, price: k(e.price_usd), who: n }),
     );
   return `https://wa.me/${a}?text=${r}`;
 }
@@ -3792,7 +3933,9 @@ function Fa(e, a, index = 0, total = 1) {
         : e.media_type === "video" && e.media_url
           ? `<video class="offer-media" src="${j(e.media_url)}" controls playsinline preload="metadata"></video>`
           : '<div class="offer-media offer-no-media">\uD83D\uDD25</div>',
-    s = Ie?.type === "offer" && Ie.id === e.id;
+    s = Ie?.type === "offer" && Ie.id === e.id,
+    vs = offerVariants(e),
+    minPrice = vs.length ? variantMinPrice(e) : null;
   return `
   <article class="offer-card ${e.active ? "" : "offer-hidden"} ${s ? "target-highlight" : ""}"
            id="offer-${e.id}" data-offer-id="${e.id}">
@@ -3800,13 +3943,41 @@ function Fa(e, a, index = 0, total = 1) {
     <div class="offer-body">
       <div class="offer-head">
         <h3>${j(e.title)}</h3>
-        <span class="offer-price">$${k(e.price_usd)} USD</span>
+        <span class="offer-price">${minPrice ? `${t("fromPrice")} $${k(minPrice)} USD` : `$${k(e.price_usd)} USD`}</span>
       </div>
       ${e.description ? `<p class="offer-desc">${j(e.description)}</p>` : ""}
+      ${
+        vs.length
+          ? `
+      <p class="variant-list-title">${t("packagesAvailable")}</p>
+      <div class="offer-variants">
+        ${vs
+          .map((v) => {
+            let vMedia =
+                v.media_type === "image" && v.media_url
+                  ? `<img class="variant-media" src="${j(v.media_url)}" alt="${j(v.label)}" loading="lazy" />`
+                  : v.media_type === "video" && v.media_url
+                    ? `<video class="variant-media" src="${j(v.media_url)}" controls playsinline preload="metadata"></video>`
+                    : "",
+              vLink = ka(e, v);
+            return `
+        <div class="variant-card">
+          ${vMedia}
+          <div class="variant-info">
+            <strong>${j(v.label)}</strong>
+            <span class="variant-price">$${k(variantPriceOf(v))} USD</span>
+          </div>
+          ${vLink ? `<a class="wa-button variant-order-button" href="${vLink}" target="_blank" rel="noopener">${t("orderWhatsapp")}</a>` : '<button class="wa-button variant-order-button" disabled title="${t("comingSoon")}">${t("orderWhatsapp")}</button>'}
+        </div>`;
+          })
+          .join("")}
+      </div>`
+          : `
       <div class="offer-request">
         <span class="offer-request-text">${t("requestOffer")}</span>
         ${n ? `<a class="wa-button offer-request-button" href="${n}" target="_blank" rel="noopener">${t("orderWhatsapp")}</a>` : '<button class="wa-button offer-request-button" disabled title="${t("comingSoon")}">${t("orderWhatsapp")}</button>'}
-      </div>
+      </div>`
+      }
       ${
         a
           ? `
@@ -3896,6 +4067,14 @@ function za(e) {
         <input name="active" type="checkbox" ${!n || n.active ? "checked" : ""} />
         ${t("visibleToPlayers")}
       </label>
+      <fieldset class="variants-box">
+        <legend>${t("variantsTitle")}</legend>
+        <p class="hint">${t("variantsHint")}</p>
+        <div class="variant-rows">
+          ${(offerVariantDraft ?? (n ? offerVariants(n) : [])).map((v, i) => variantRowHtml(v, i)).join("")}
+        </div>
+        <button class="secondary" type="button" data-action="add-variant">${t("addVariant")}</button>
+      </fieldset>
       <button class="primary" type="submit" ${R ? "disabled" : ""}>
         ${R ? t("uploading") : n ? t("saveChanges") : t("publishOfferBtn")}
       </button>
@@ -4244,7 +4423,11 @@ function Ja() {
       <label>${t("saleOffer")}
         <select name="offer_id" id="sale-offer">
           <option value="">${t("saleOfferNone")}</option>
-          ${ve.filter((o) => o.active).map((o) => `<option value="${o.id}">${j(o.title)} — $${k(o.price_usd)}</option>`).join("")}
+          ${ve.filter((o) => o.active).flatMap((o) => {
+            let base = `<option value="${o.id}">${j(o.title)} — $${k(o.price_usd)}</option>`;
+            let vars = offerVariants(o).map((v) => `<option value="${o.id}::${j(v.id ?? "")}">${j(o.title)} — ${j(v.label)} — $${k(variantPriceOf(v))}</option>`);
+            return [base, ...vars];
+          }).join("")}
         </select>
       </label>
       <label>${t("saleAmount")}
@@ -4724,6 +4907,61 @@ async function ln(e) {
       );
       return;
     }
+  // Variantes/paquetes: filas dinámicas del formulario.
+  let rowEls =
+      typeof e.querySelectorAll === "function"
+        ? [...e.querySelectorAll(".variant-row")]
+        : [],
+    variantInputs = [];
+  for (let row of rowEls) {
+    let q = (sel) => row.querySelector(sel),
+      label = String(q('input[name="variant_label"]')?.value ?? "").trim(),
+      price = String(q('input[name="variant_price"]')?.value ?? "")
+        .trim()
+        .replace(",", "."),
+      vcost = String(q('input[name="variant_cost"]')?.value ?? "")
+        .trim()
+        .replace(",", "."),
+      file = q('input[name="variant_media"]')?.files?.[0] ?? null,
+      existing = {
+        id: q('input[name="variant_id"]')?.value ?? "",
+        media_type: q('input[name="variant_media_type"]')?.value ?? "none",
+        media_url: q('input[name="variant_media_url"]')?.value || null,
+        media_path: q('input[name="variant_media_path"]')?.value || null,
+      };
+    if (!label && !price && !(file && file.size > 0) && !existing.media_url)
+      continue;
+    if (!label) {
+      b(t("variantLabelRequired"), !0);
+      return;
+    }
+    if (!tt(price)) {
+      b(t("variantPriceRequired"), !0);
+      return;
+    }
+    if (vcost && !tt(vcost) && vcost !== "0") {
+      b(t("variantCostInvalid"), !0);
+      return;
+    }
+    let ftype = existing.media_type ?? "none";
+    if (file && file.size > 0)
+      if (an.includes(file.type)) {
+        if (((ftype = "image"), file.size > rn)) {
+          b(t("photoTooBig"), !0);
+          return;
+        }
+      } else if (nn.includes(file.type)) {
+        if (((ftype = "video"), file.size > on)) {
+          b(t("videoTooBig"), !0);
+          return;
+        }
+      } else {
+        b(t("formatNotAllowedMedia"), !0);
+        return;
+      }
+    else file = null;
+    variantInputs.push({ label, price, cost: vcost, file, ftype, ...existing });
+  }
   try {
     ne(!0);
     let Z = y?.media_url ?? null,
@@ -4731,6 +4969,29 @@ async function ln(e) {
     if (N)
       ((K = `${crypto.randomUUID()}.${sn(B)}`),
         (Z = await Kt("offers-media", K, B)));
+    let finalVariants = [];
+    for (let vi of variantInputs) {
+      let vUrl = vi.media_url,
+        vPath = vi.media_path,
+        vType = vi.media_type ?? "none";
+      if (vi.file) {
+        let newPath = `${crypto.randomUUID()}.${sn(vi.file)}`;
+        vUrl = await Kt("offers-media", newPath, vi.file);
+        vType = vi.ftype;
+        if (vi.media_path && vi.media_path !== newPath)
+          await ct("offers-media", vi.media_path);
+        vPath = newPath;
+      }
+      finalVariants.push({
+        id: vi.id || crypto.randomUUID(),
+        label: vi.label,
+        price_usd: vi.price,
+        ...(vi.cost ? { cost_usd: vi.cost } : {}),
+        media_type: vType,
+        media_url: vUrl ?? null,
+        media_path: vPath ?? null,
+      });
+    }
     let V = {
       title: n,
       description: s,
@@ -4740,35 +5001,54 @@ async function ln(e) {
       media_path: K,
       active: isActive,
       created_by: U?.userId ?? null,
+      variants: finalVariants,
     };
-    let savedOfferId = y?.id ?? null;
-    if (y) {
-      if (
-        (await ge(`/rest/v1/offers?id=eq.${y.id}`, {
-          method: "PATCH",
-          headers: { Prefer: "return=minimal" },
-          body: JSON.stringify(V),
-        }),
-        N && y.media_path && y.media_path !== K)
-      )
-        await ct("offers-media", y.media_path);
-      b(t("offerUpdated"));
-    } else {
-      let created = await ge("/rest/v1/offers", {
-        method: "POST",
-        headers: { Prefer: "return=representation" },
-        body: JSON.stringify(V),
-      });
-      savedOfferId = created?.[0]?.id ?? null;
-      b(t("offerPublished"));
+    let savedOfferId = y?.id ?? null,
+      variantsSaved = !0,
+      saveOffer = async (payload) => {
+        if (y) {
+          await ge(`/rest/v1/offers?id=eq.${y.id}`, {
+            method: "PATCH",
+            headers: { Prefer: "return=minimal" },
+            body: JSON.stringify(payload),
+          });
+          return y.id;
+        }
+        let created = await ge("/rest/v1/offers", {
+          method: "POST",
+          headers: { Prefer: "return=representation" },
+          body: JSON.stringify(payload),
+        });
+        return created?.[0]?.id ?? null;
+      };
+    try {
+      savedOfferId = await saveOffer(V);
+    } catch (saveErr) {
+      // Sin SQL v12 la columna variants no existe: guardar sin paquetes.
+      if (!/variant/i.test(saveErr?.message ?? "")) throw saveErr;
+      variantsSaved = !1;
+      let { variants: _omitVariants, ...V2 } = V;
+      savedOfferId = await saveOffer(V2);
+      b(t("variantsNotAvailable"), !0);
     }
+    if (N && y?.media_path && y.media_path !== K)
+      await ct("offers-media", y.media_path);
+    if (variantsSaved && y) {
+      let kept = new Set(
+        finalVariants.map((v) => v.media_path).filter(Boolean),
+      );
+      for (let ov of offerVariants(y))
+        if (ov.media_path && !kept.has(ov.media_path))
+          await ct("offers-media", ov.media_path);
+    }
+    b(t(y ? "offerUpdated" : "offerPublished"));
     if (costRaw && savedOfferId) {
       try {
         await re("admin_set_offer_cost", { p_offer_id: savedOfferId, p_cost_usd: costRaw });
         offerCosts[savedOfferId] = costRaw;
       } catch { b(t("costSaveFailed"), !0); }
     }
-    ((he = null), await oe());
+    ((he = null), (offerVariantDraft = null), await oe());
   } catch (Z) {
     b(Z instanceof Error ? Z.message : t("offerSaveFailed"), !0);
   } finally {
@@ -4812,6 +5092,8 @@ async function cn(e) {
       he === e)
     )
       he = null;
+    for (let ov of offerVariants(a))
+      if (ov.media_path) await ct("offers-media", ov.media_path);
     (await oe(), b(t("offerDeleted")));
   } catch (n) {
     b(n instanceof Error ? n.message : t("offerDeleteFailed"), !0);
@@ -5301,13 +5583,30 @@ function Dn() {
           await mn();
           return;
         }
+        if (C === "add-variant") {
+          syncVariantDraftFromDom();
+          offerVariantDraft = [...(offerVariantDraft ?? []), blankVariant()];
+          T();
+          return;
+        }
+        if (C === "remove-variant") {
+          syncVariantDraftFromDom();
+          let idx = Number(M.dataset.index);
+          if (Array.isArray(offerVariantDraft) && idx >= 0)
+            offerVariantDraft.splice(idx, 1);
+          T();
+          return;
+        }
         if (C === "edit-offer")
           ((he = M.dataset.id ?? null),
+            (offerVariantDraft = offerVariants(
+              ve.find((o) => o.id === he) ?? null,
+            ).map((v) => ({ ...v }))),
             T(),
             document
               .getElementById("offer-form")
               ?.scrollIntoView({ behavior: "smooth", block: "start" }));
-        if (C === "cancel-edit-offer") ((he = null), T());
+        if (C === "cancel-edit-offer") ((he = null), (offerVariantDraft = null), T());
         if (C === "toggle-offer" && M.dataset.id) await An(M.dataset.id);
         if (C === "delete-offer" && M.dataset.id) await cn(M.dataset.id);
         if (C === "pick-sticker" && M.dataset.id) await Qt(M.dataset.id);
@@ -5489,10 +5788,24 @@ function Dn() {
       updateSalePreview();
     }),
     saleOfferSelect?.addEventListener("change", () => {
-      let offer = ve.find((o) => o.id === saleOfferSelect.value);
+      let [offerId, variantId] = String(saleOfferSelect.value ?? "").split("::"),
+        offer = ve.find((o) => o.id === offerId),
+        variant = offer && variantId
+          ? offerVariants(offer).find((v) => String(v.id ?? "") === variantId)
+          : null;
       if (offer && W) {
-        W.value = k(offer.price_usd);
-        if (saleCostInput && offerCosts[offer.id] != null) saleCostInput.value = k(offerCosts[offer.id]);
+        if (variant) {
+          W.value = k(variantPriceOf(variant));
+          if (saleCostInput)
+            saleCostInput.value = variant.cost_usd != null && variant.cost_usd !== ""
+              ? k(String(variant.cost_usd))
+              : offerCosts[offer.id] != null
+                ? k(offerCosts[offer.id])
+                : "";
+        } else {
+          W.value = k(offer.price_usd);
+          if (saleCostInput && offerCosts[offer.id] != null) saleCostInput.value = k(offerCosts[offer.id]);
+        }
       }
       updateSalePreview();
     }),
@@ -5503,7 +5816,7 @@ function Dn() {
           .trim()
           .replace(",", "."),
         saleCost = String(P.get("cost") ?? "").trim().replace(",", "."),
-        saleOfferId = String(P.get("offer_id") ?? "").trim() || null;
+        saleOfferId = String(P.get("offer_id") ?? "").trim().split("::")[0] || null;
       if (!tt(C)) {
         b(t("writeValidAmount"), !0);
         return;
