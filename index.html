@@ -1159,6 +1159,7 @@ var I18N = {
   yourCostHint: ["Privado: los jugadores nunca ven tu costo. Se usa para calcular tu ganancia.", "Private: players never see your cost. It is used to calculate your profit.", "Privado: os jogadores nunca veem seu custo. É usado para calcular seu lucro.", "Приватно: игроки никогда не видят себестоимость. Она нужна для расчёта прибыли."],
   saleOffer: ["Oferta vendida (opcional)", "Offer sold (optional)", "Oferta vendida (opcional)", "Проданное предложение (необязательно)"],
   variantsTitle: ["Variantes / paquetes", "Variants / packages", "Variantes / pacotes", "Варианты / пакеты"],
+  basePackage: ["Oferta principal", "Main offer", "Oferta principal", "Основное предложение"],
   variantsHint: ["Agrega paquetes de esta misma oferta, cada uno con su cantidad, su precio y su foto. Sin límite de paquetes.", "Add packages of this same offer, each with its own amount, price and photo. No limit on packages.", "Adicione pacotes desta mesma oferta, cada um com sua quantidade, seu preço e sua foto. Sem limite de pacotes.", "Добавляйте пакеты этого же предложения, каждый со своим количеством, ценой и фото. Без ограничения количества."],
   variantLabel: ["Cantidad / etiqueta", "Amount / label", "Quantidade / etiqueta", "Количество / подпись"],
   variantLabelPlaceholder: ["Ej. 1,000 monedas", "E.g. 1,000 coins", "Ex.: 1.000 moedas", "Напр.: 1 000 монет"],
@@ -2160,7 +2161,9 @@ function variantMinPrice(e) {
   let vs = offerVariants(e),
     prices = vs
       .map((v) => Number(variantPriceOf(v)))
-      .filter((n) => Number.isFinite(n) && n > 0);
+      .filter((n) => Number.isFinite(n) && n > 0),
+    main = Number(e?.price_usd);
+  if (Number.isFinite(main) && main > 0) prices.push(main);
   return prices.length ? String(Math.min(...prices)) : null;
 }
 function blankVariant() {
@@ -3951,6 +3954,13 @@ function Fa(e, a, index = 0, total = 1) {
           ? `
       <p class="variant-list-title">${t("packagesAvailable")}</p>
       <div class="offer-variants">
+        <div class="variant-card">
+          <div class="variant-info">
+            <strong>${t("basePackage")}</strong>
+            <span class="variant-price">$${k(e.price_usd)} USD</span>
+          </div>
+          ${n ? `<a class="wa-button variant-order-button" href="${n}" target="_blank" rel="noopener">${t("orderWhatsapp")}</a>` : '<button class="wa-button variant-order-button" disabled title="${t("comingSoon")}">${t("orderWhatsapp")}</button>'}
+        </div>
         ${vs
           .map((v) => {
             let vMedia =
