@@ -3088,8 +3088,12 @@ async function shareReferral() {
     "noopener",
   );
 }
+var OFFER_SHARE_FN =
+  "https://ybnukaluljsetmprjfbu.supabase.co/functions/v1/oferta";
 function offerShareUrl(e) {
-  return `${REFERRAL_LINK}?oferta=${encodeURIComponent(e.id)}`;
+  // Página intermedia en Supabase: entrega la miniatura con la foto
+  // principal de la oferta y redirige a la app (?oferta=<id>).
+  return `${OFFER_SHARE_FN}?id=${encodeURIComponent(e.id)}`;
 }
 function offerShareText(e) {
   let vs = offerVariants(e),
