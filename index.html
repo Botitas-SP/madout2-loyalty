@@ -1068,6 +1068,7 @@ var I18N = {
   orderWhatsapp: ["📲 Pedir por WhatsApp", "📲 Order on WhatsApp", "📲 Pedir pelo WhatsApp", "📲 Заказать в WhatsApp"],
   shareOffer: ["📤 Compartir oferta", "📤 Share offer", "📤 Compartilhar oferta", "📤 Поделиться предложением"],
   shareOfferCta: ["Mírala en MadOut2 by botitasof — Puntos y ofertas:", "See it on MadOut2 by botitasof — Points and offers:", "Veja no MadOut2 by botitasof — Pontos e ofertas:", "Смотрите в MadOut2 by botitasof — Баллы и предложения:"],
+  sharedOfferNotice: ["🔥 Te compartieron una oferta. Inicia sesión o regístrate para verla.", "🔥 An offer was shared with you. Log in or sign up to see it.", "🔥 Compartilharam uma oferta com você. Entre ou cadastre-se para vê-la.", "🔥 С вами поделились предложением. Войдите или зарегистрируйтесь, чтобы увидеть его."],
   comingSoon: ["Pronto", "Coming soon", "Em breve", "Скоро"],
   visiblePlayers: ["✅ Visible para los jugadores", "✅ Visible to players", "✅ Visível para os jogadores", "✅ Видно игрокам"],
   hiddenOnlyYou: ["🙈 Oculta (solo la ves tú)", "🙈 Hidden (only you can see it)", "🙈 Oculta (só você vê)", "🙈 Скрыто (видите только вы)"],
@@ -3876,6 +3877,7 @@ function Ta(e, a) {
   return `
   ${qe()}
   <main class="card">
+    ${sharedOfferId() ? `<p class="notice"> ${t("sharedOfferNotice")}</p>` : ""}
     <div class="tabs" role="tablist" aria-label="${t("authTabsLabel")}">
       <button type="button" data-action="tab" data-tab="login" class="${a === "login" ? "active" : ""}">${t("loginTab")}</button>
       <button type="button" data-action="tab" data-tab="register" class="${a === "register" ? "active" : ""}">${t("registerTab")}</button>
