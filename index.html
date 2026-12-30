@@ -507,6 +507,7 @@ video.offer-media { object-fit: contain; }
   .offer-request-text { flex-basis: 100%; }
   .offer-request-button { flex: 1 1 100%; }
 }
+.offer-share-button { width: 100%; margin-top: 12px; }
 .offer-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; margin-top: 12px; }
 .offer-actions button { margin: 0; padding: 11px 4px; font-size: 14px; }
 .variant-list-title { margin: 12px 0 8px; font-weight: 700; color: #fff; }
@@ -1065,6 +1066,8 @@ var I18N = {
   waRequestOffer: ["Hola botitasof, quiero solicitar esta oferta de MadOut2: {title} (${price} USD).{who} ¿Me haces la recarga, por favor?", "Hi botitasof, I want to request this MadOut2 offer: {title} (${price} USD).{who} Could you top me up, please?", "Olá botitasof, quero solicitar esta oferta do MadOut2: {title} (${price} USD).{who} Você faz a recarga para mim, por favor?", "Привет, botitasof, хочу заказать это предложение MadOut2: {title} (${price} USD).{who} Пополните, пожалуйста."],
   requestOffer: ["🛒 Solicitar esta oferta", "🛒 Request this offer", "🛒 Solicitar esta oferta", "🛒 Заказать это предложение"],
   orderWhatsapp: ["📲 Pedir por WhatsApp", "📲 Order on WhatsApp", "📲 Pedir pelo WhatsApp", "📲 Заказать в WhatsApp"],
+  shareOffer: ["📤 Compartir oferta", "📤 Share offer", "📤 Compartilhar oferta", "📤 Поделиться предложением"],
+  shareOfferCta: ["Mírala en MadOut2 by botitasof — Puntos y ofertas:", "See it on MadOut2 by botitasof — Points and offers:", "Veja no MadOut2 by botitasof — Pontos e ofertas:", "Смотрите в MadOut2 by botitasof — Баллы и предложения:"],
   comingSoon: ["Pronto", "Coming soon", "Em breve", "Скоро"],
   visiblePlayers: ["✅ Visible para los jugadores", "✅ Visible to players", "✅ Visível para os jogadores", "✅ Видно игрокам"],
   hiddenOnlyYou: ["🙈 Oculta (solo la ves tú)", "🙈 Hidden (only you can see it)", "🙈 Oculta (só você vê)", "🙈 Скрыто (видите только вы)"],
@@ -3084,6 +3087,58 @@ async function shareReferral() {
     "noopener",
   );
 }
+function offerShareUrl(e) {
+  return `${REFERRAL_LINK}?oferta=${encodeURIComponent(e.id)}`;
+}
+function offerShareText(e) {
+  let vs = offerVariants(e),
+    lines = [`🔥 ${e.title}`];
+  if (e.description) lines.push(String(e.description));
+  if (vs.length) {
+    lines.push(t("packagesAvailable"));
+    for (let v of vs)
+      lines.push(`• ${v.label}: $${k(variantPriceOf(v))} USD`);
+  } else lines.push(`💰 $${k(e.price_usd)} USD`);
+  lines.push(t("shareOfferCta"));
+  return lines.join("\n");
+}
+async function shareOffer(id) {
+  let offer = ve.find((item) => item.id === id);
+  if (!offer) {
+    b(t("offerNoLongerAvailable"), !0);
+    return;
+  }
+  let text = offerShareText(offer),
+    url = offerShareUrl(offer);
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: t("shareTitle"), text, url });
+      return;
+    } catch (err) {
+      if (err?.name === "AbortError") return;
+    }
+  }
+  await copyText(`${text}\n${url}`);
+}
+function sharedOfferId() {
+  try {
+    return new URLSearchParams(location.search).get("oferta");
+  } catch {
+    return null;
+  }
+}
+function openSharedOffer() {
+  let id = sharedOfferId();
+  if (!id || !G) return !1;
+  let offer = ve.find((item) => item.id === id);
+  we = "ofertas";
+  if (!offer || (!offer.active && G.role !== "admin")) {
+    ((Ie = null), T(), b(t("offerNoLongerAvailable"), !0));
+    return !0;
+  }
+  Pt("offer", id);
+  return !0;
+}
 function shareReferralWhatsapp() {
   let code = G?.referral_code ?? referralStats?.referral_code;
   if (!code) return;
@@ -3983,6 +4038,7 @@ function Fa(e, a, index = 0, total = 1) {
         ${n ? `<a class="wa-button offer-request-button" href="${n}" target="_blank" rel="noopener">${t("orderWhatsapp")}</a>` : '<button class="wa-button offer-request-button" disabled title="${t("comingSoon")}">${t("orderWhatsapp")}</button>'}
       </div>`
       }
+      <button class="secondary offer-share-button" type="button" data-action="share-offer" data-id="${e.id}">${t("shareOffer")}</button>
       ${
         a
           ? `
@@ -4824,6 +4880,7 @@ async function $a(e) {
       b(
         r === "register" ? t("accountCreatedWelcome") : t("welcomeBack"),
       );
+    openSharedOffer();
   } catch (err) {
     (Me(null), (G = null));
     let B = err instanceof Error ? err.message : t("somethingWrong");
@@ -5458,6 +5515,10 @@ function Dn() {
           ((Ce = null), T());
           return;
         }
+        if (C === "share-offer" && M.dataset.id) {
+          await shareOffer(M.dataset.id);
+          return;
+        }
         if (C === "share-referral") {
           await shareReferral();
           return;
@@ -6031,6 +6092,7 @@ window.addEventListener("hashchange", () => {
     }
   else await Promise.all([loadPaymentDetails(), loadRegisteredUsersCount()]);
   T();
+  openSharedOffer();
 })();
 </script>
   </body>
