@@ -894,6 +894,7 @@ input[type="file"] { padding: 11px 14px; font-size: 15px; }
   cleanupAttempted = !1,
   offerCosts = {},
   offerVariantDraft = null,
+  offerMainFileDraft = null,
   adminStats = null,
   adminStatsError = "",
   adminStatsLoaded = !1,
@@ -1159,7 +1160,6 @@ var I18N = {
   yourCostHint: ["Privado: los jugadores nunca ven tu costo. Se usa para calcular tu ganancia.", "Private: players never see your cost. It is used to calculate your profit.", "Privado: os jogadores nunca veem seu custo. É usado para calcular seu lucro.", "Приватно: игроки никогда не видят себестоимость. Она нужна для расчёта прибыли."],
   saleOffer: ["Oferta vendida (opcional)", "Offer sold (optional)", "Oferta vendida (opcional)", "Проданное предложение (необязательно)"],
   variantsTitle: ["Variantes / paquetes", "Variants / packages", "Variantes / pacotes", "Варианты / пакеты"],
-  basePackage: ["Oferta principal", "Main offer", "Oferta principal", "Основное предложение"],
   variantsHint: ["Agrega paquetes de esta misma oferta, cada uno con su cantidad, su precio y su foto. Sin límite de paquetes.", "Add packages of this same offer, each with its own amount, price and photo. No limit on packages.", "Adicione pacotes desta mesma oferta, cada um com sua quantidade, seu preço e sua foto. Sem limite de pacotes.", "Добавляйте пакеты этого же предложения, каждый со своим количеством, ценой и фото. Без ограничения количества."],
   variantLabel: ["Cantidad / etiqueta", "Amount / label", "Quantidade / etiqueta", "Количество / подпись"],
   variantLabelPlaceholder: ["Ej. 1,000 monedas", "E.g. 1,000 coins", "Ex.: 1.000 moedas", "Напр.: 1 000 монет"],
@@ -2161,9 +2161,7 @@ function variantMinPrice(e) {
   let vs = offerVariants(e),
     prices = vs
       .map((v) => Number(variantPriceOf(v)))
-      .filter((n) => Number.isFinite(n) && n > 0),
-    main = Number(e?.price_usd);
-  if (Number.isFinite(main) && main > 0) prices.push(main);
+      .filter((n) => Number.isFinite(n) && n > 0);
   return prices.length ? String(Math.min(...prices)) : null;
 }
 function blankVariant() {
@@ -2180,6 +2178,8 @@ function blankVariant() {
 function syncVariantDraftFromDom() {
   let form = document.getElementById("offer-form");
   if (!form || typeof form.querySelectorAll !== "function") return;
+  let mainFileInput = form.querySelector('input[name="media"]');
+  offerMainFileDraft = mainFileInput?.files?.[0] ?? offerMainFileDraft;
   let rows = [...form.querySelectorAll(".variant-row")];
   if (!rows.length && offerVariantDraft == null) return;
   offerVariantDraft = rows.map((row) => {
@@ -2192,6 +2192,7 @@ function syncVariantDraftFromDom() {
       media_type: q('input[name="variant_media_type"]')?.value ?? "none",
       media_url: q('input[name="variant_media_url"]')?.value || null,
       media_path: q('input[name="variant_media_path"]')?.value || null,
+      file: q('input[name="variant_media"]')?.files?.[0] ?? null,
     };
   });
 }
@@ -2218,6 +2219,7 @@ function variantRowHtml(v, idx) {
         </label>
         <label>${t("variantPhoto")}
           <input name="variant_media" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" />
+          ${v.file ? `<span class="hint">📎 ${j(v.file.name ?? "")}</span>` : ""}
         </label>
         <button class="danger variant-remove" type="button" data-action="remove-variant" data-index="${idx}">${t("removeVariant")}</button>
       </div>`;
@@ -3954,13 +3956,6 @@ function Fa(e, a, index = 0, total = 1) {
           ? `
       <p class="variant-list-title">${t("packagesAvailable")}</p>
       <div class="offer-variants">
-        <div class="variant-card">
-          <div class="variant-info">
-            <strong>${t("basePackage")}</strong>
-            <span class="variant-price">$${k(e.price_usd)} USD</span>
-          </div>
-          ${n ? `<a class="wa-button variant-order-button" href="${n}" target="_blank" rel="noopener">${t("orderWhatsapp")}</a>` : '<button class="wa-button variant-order-button" disabled title="${t("comingSoon")}">${t("orderWhatsapp")}</button>'}
-        </div>
         ${vs
           .map((v) => {
             let vMedia =
@@ -4885,6 +4880,7 @@ async function ln(e) {
     isActive = a.get("active") === "on",
     B = a.get("media"),
     y = he ? (ve.find((Z) => Z.id === he) ?? null) : null;
+  if (!(B && B.size > 0) && offerMainFileDraft) B = offerMainFileDraft;
   if (!n) {
     b(t("writeOfferTitle"), !0);
     return;
@@ -4923,7 +4919,8 @@ async function ln(e) {
         ? [...e.querySelectorAll(".variant-row")]
         : [],
     variantInputs = [];
-  for (let row of rowEls) {
+  for (let rowIdx = 0; rowIdx < rowEls.length; rowIdx++) {
+    let row = rowEls[rowIdx];
     let q = (sel) => row.querySelector(sel),
       label = String(q('input[name="variant_label"]')?.value ?? "").trim(),
       price = String(q('input[name="variant_price"]')?.value ?? "")
@@ -4932,7 +4929,7 @@ async function ln(e) {
       vcost = String(q('input[name="variant_cost"]')?.value ?? "")
         .trim()
         .replace(",", "."),
-      file = q('input[name="variant_media"]')?.files?.[0] ?? null,
+      file = q('input[name="variant_media"]')?.files?.[0] ?? offerVariantDraft?.[rowIdx]?.file ?? null,
       existing = {
         id: q('input[name="variant_id"]')?.value ?? "",
         media_type: q('input[name="variant_media_type"]')?.value ?? "none",
@@ -5058,7 +5055,7 @@ async function ln(e) {
         offerCosts[savedOfferId] = costRaw;
       } catch { b(t("costSaveFailed"), !0); }
     }
-    ((he = null), (offerVariantDraft = null), await oe());
+    ((he = null), (offerVariantDraft = null), (offerMainFileDraft = null), await oe());
   } catch (Z) {
     b(Z instanceof Error ? Z.message : t("offerSaveFailed"), !0);
   } finally {
@@ -5608,7 +5605,7 @@ function Dn() {
           return;
         }
         if (C === "edit-offer")
-          ((he = M.dataset.id ?? null),
+          ((he = M.dataset.id ?? null), (offerMainFileDraft = null),
             (offerVariantDraft = offerVariants(
               ve.find((o) => o.id === he) ?? null,
             ).map((v) => ({ ...v }))),
@@ -5616,7 +5613,7 @@ function Dn() {
             document
               .getElementById("offer-form")
               ?.scrollIntoView({ behavior: "smooth", block: "start" }));
-        if (C === "cancel-edit-offer") ((he = null), (offerVariantDraft = null), T());
+        if (C === "cancel-edit-offer") ((he = null), (offerVariantDraft = null), (offerMainFileDraft = null), T());
         if (C === "toggle-offer" && M.dataset.id) await An(M.dataset.id);
         if (C === "delete-offer" && M.dataset.id) await cn(M.dataset.id);
         if (C === "pick-sticker" && M.dataset.id) await Qt(M.dataset.id);
