@@ -11,6 +11,8 @@
       name="description"
       content="MadOut2 by botitasof: regístrate con tu ID de jugador o tu correo, gana el 5% de cada compra en puntos (cada punto es equivalente a 1 USD), mira tus puntos dentro de la app y las ofertas destacadas."
     />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="MadOut2 by botitasof — Puntos y ofertas" />
     <meta
@@ -6101,5 +6103,8 @@ window.addEventListener("hashchange", () => {
   openSharedOffer();
 })();
 </script>
-  </body>
+  <script>
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
+</script>
+</body>
 </html>
